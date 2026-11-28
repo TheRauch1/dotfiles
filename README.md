@@ -1,10 +1,68 @@
 # dotfiles
 
 Neovim, tuned for terminal use over SSH (a Linux box or VM, from a laptop
-or an iPad) and for working with a coding agent ([pi](https://pi.dev)). Tools come from [mise](https://mise.jdx.dev),
-so the same setup runs on Linux and macOS.
+or an iPad) and for working with a coding agent ([pi](https://pi.dev)). Tools come from
+[Nix](https://nixos.org) through [home-manager](https://github.com/nix-community/home-manager),
+so the same setup, at the same versions (`flake.lock`), runs on NixOS, WSL and
+macOS. Configs are linked to the checkout at `~/dev/dotfiles`, so edits need
+no rebuild.
 
 ## Install
+
+### WSL (or Linux without NixOS)
+
+1. **systemd** (new Ubuntu WSL images have it on). If `ps -p 1 -o comm=`
+   doesn't print `systemd`, put this in `/etc/wsl.conf`, then run
+   `wsl --shutdown` from Windows:
+
+   ```ini
+   [boot]
+   systemd=true
+   ```
+
+2. **Nix**, with the [Determinate installer](https://determinate.systems/nix-installer/)
+   (asks for your sudo password); open a new shell afterwards:
+
+   ```bash
+   curl -fsSL https://install.determinate.systems/nix | sh -s -- install
+   ```
+
+3. **This repo** and the first switch (`nix run` fetches home-manager
+   itself; `-b hm-bak` moves files in the way aside instead of failing):
+
+   ```bash
+   git clone https://github.com/TheRauch1/dotfiles ~/dev/dotfiles
+   nix run home-manager -- switch -b hm-bak --flake ~/dev/dotfiles#wsl
+   ```
+
+4. **The shell hook.** home-manager leaves your `~/.zshrc` / `~/.bashrc`
+   alone; this one line in each shell you use picks up the Nix tools,
+   `EDITOR=nvim` and atuin (Ctrl-R). Then open a new shell:
+
+   ```bash
+   echo '[ -f ~/.config/dotfiles/rc.sh ] && . ~/.config/dotfiles/rc.sh' >> ~/.zshrc   # and/or ~/.bashrc
+   ```
+
+5. **Claude Code** keeps its own installer (it updates itself):
+   `curl -fsSL https://claude.ai/install.sh | bash`.
+
+6. **pi's model:** `~/.config/cockpit/pi-endpoint.sh <name> <base-url>` (see
+   [below](#cockpit-one-ssh-session-all-projects-and-agents)).
+
+`nix/hosts/wsl.nix` is written for the user `kajra` (`/home/kajra`); for
+another user, change `home.username` and `home.homeDirectory` there first.
+
+**Updating**, any time later:
+
+```bash
+cd ~/dev/dotfiles
+git pull                                   # configs; links pick them up
+nix flake update                           # newer tool versions (optional)
+home-manager switch --flake ~/dev/dotfiles#wsl
+home-manager switch --rollback             # if the new one is broken
+```
+
+### macOS (until it moves to Nix too)
 
 ```bash
 git clone https://github.com/TheRauch1/dotfiles ~/dev/dotfiles
@@ -13,29 +71,13 @@ git clone https://github.com/TheRauch1/dotfiles ~/dev/dotfiles
 
 `setup.sh` is a plain bash script: it symlinks the configs into place
 (backing up anything already there), links the commands in `bin/` to
-`~/.local/bin`, adds one line to `~/.bashrc` / `~/.zshrc` that sources
-`shell/rc.sh` (PATH, `EDITOR=nvim`), and installs [mise](https://mise.jdx.dev)
-and the tools in `mise/config.toml` (gh, ripgrep, fd, lazygit, language
-servers, ...). Re-run it any time, e.g. after `git pull`.
+`~/.local/bin`, adds the `rc.sh` line to `~/.bashrc` / `~/.zshrc`, and
+installs [mise](https://mise.jdx.dev) and the tools in `mise/config.toml`.
+Re-run it any time, e.g. after `git pull`. Don't use it on a machine set up
+with Nix.
 
-### With Nix (home-manager)
+### NixOS
 
-The flake is the same setup the Nix way: tools from nixpkgs instead of mise,
-configs linked to the checkout at `~/dev/dotfiles` (cloned on activation if
-missing), so edits need no rebuild. Versions are pinned in `flake.lock`.
-
-**WSL / Linux without NixOS** (Nix installed, e.g. with the
-[Determinate installer](https://determinate.systems/nix-installer/)):
-
-```bash
-nix run home-manager -- switch -b hm-bak --flake ~/dev/dotfiles#wsl
-home-manager switch --flake ~/dev/dotfiles#wsl   # afterwards
-```
-
-Your own `~/.bashrc` / `~/.zshrc` stay; their `rc.sh` line picks up the Nix
-tools (ahead of mise), session variables and atuin (`nix/hosts/wsl.nix`).
-
-**NixOS**, from the system flake:
 
 ```nix
 inputs.dotfiles = {
@@ -66,7 +108,8 @@ Options are in `nix/home.nix` and `nix/agents.nix`.
 | `nvim/`            | `~/.config/nvim`   | Neovim config ([cheat sheet](nvim/CHEATSHEET.md)) |
 | `bin/`             | `~/.local/bin/`    | `ide`, `dev`, `pd` |
 | `shell/rc.sh`      | `~/.config/dotfiles/rc.sh` | PATH, editor, terminal fallback; sourced by your shell |
-| `mise/config.toml` | `~/.config/mise/config.toml` | CLI tools and language servers |
+| `flake.nix`, `nix/` | (home-manager)   | Tools and language servers, these links, shell hook, agent configs; `nix/hosts/` per kind of machine |
+| `mise/config.toml` | `~/.config/mise/config.toml` | The same tools via mise, for `setup.sh` (macOS until it uses Nix) |
 | `ghostty/config`   | `~/.config/ghostty/config`   | Option key works as Alt; terminfo copied on ssh |
 | `foot/foot.ini`    | `~/.config/foot/foot.ini`    | foot, set up like Ghostty (for VMs, where Ghostty is slow) |
 | `cockpit/`         | `~/.config/cockpit`          | `dev` and `ide` sessions, agent hooks ([below](#cockpit-one-ssh-session-all-projects-and-agents)) |
