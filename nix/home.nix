@@ -63,6 +63,11 @@ in
 
     ghostty.enable = lib.mkEnableOption "Ghostty and its config";
 
+    foot.enable = lib.mkEnableOption ''
+      foot and its config (foot/foot.ini), set up like Ghostty. For
+      machines where Ghostty is slow, such as VMs without a GPU path
+    '';
+
     claudeCode.enable = lib.mkEnableOption ''
       Claude Code from nixpkgs. Off where its own installer (self-updating)
       is used instead
@@ -97,6 +102,7 @@ in
       vscode-langservers-extracted
     ]
     ++ lib.optional cfg.ghostty.enable ghostty
+    ++ lib.optional cfg.foot.enable foot
     ++ lib.optional cfg.claudeCode.enable claude-code;
 
     # Shell history in a searchable database; Ctrl-R opens it. Local only:
@@ -123,6 +129,8 @@ in
       "dotfiles/rc.sh".source = live "shell/rc.sh";
     } // lib.optionalAttrs cfg.ghostty.enable {
       "ghostty/config".source = live "ghostty/config";
+    } // lib.optionalAttrs cfg.foot.enable {
+      "foot/foot.ini".source = live "foot/foot.ini";
     } // lib.optionalAttrs (!ownShell) {
       # Sourced by rc.sh: what home-manager would otherwise put in the shell
       # files it owns.

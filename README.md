@@ -48,6 +48,7 @@ imports = [ inputs.dotfiles.homeManagerModules.default ];
 dotfiles.enable = true;
 dotfiles.shell = "home-manager";    # it owns ~/.bashrc
 dotfiles.ghostty.enable = true;     # Ghostty + ghostty/config
+dotfiles.foot.enable = true;        # foot + foot/foot.ini (looks like Ghostty)
 dotfiles.claudeCode.enable = true;  # elsewhere Claude Code's own installer
 dotfiles.agents.gateway = "http://localhost:4000";
 ```
@@ -67,6 +68,7 @@ Options are in `nix/home.nix` and `nix/agents.nix`.
 | `shell/rc.sh`      | `~/.config/dotfiles/rc.sh` | PATH, editor, terminal fallback; sourced by your shell |
 | `mise/config.toml` | `~/.config/mise/config.toml` | CLI tools and language servers |
 | `ghostty/config`   | `~/.config/ghostty/config`   | Option key works as Alt; terminfo copied on ssh |
+| `foot/foot.ini`    | `~/.config/foot/foot.ini`    | foot, set up like Ghostty (for VMs, where Ghostty is slow) |
 | `cockpit/`         | `~/.config/cockpit`          | `dev` and `ide` sessions, agent hooks ([below](#cockpit-one-ssh-session-all-projects-and-agents)) |
 | `pi/extensions/cockpit.ts` | `~/.pi/agent/extensions/` | Tells Neovim what pi is doing |
 | `pi/extensions/command-gate.ts` | `~/.pi/agent/extensions/` | Bash rules for pi: read-only oc/kubectl run, other oc/kubectl and git push/reset/rebase/... ask first (test: `node tests/pi/test_command_gate.ts`) |
