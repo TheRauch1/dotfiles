@@ -18,6 +18,46 @@ git clone https://github.com/TheRauch1/dotfiles ~/dev/dotfiles
 and the tools in `mise/config.toml` (gh, ripgrep, fd, lazygit, language
 servers, ...). Re-run it any time, e.g. after `git pull`.
 
+### With Nix (home-manager)
+
+The flake is the same setup the Nix way: tools from nixpkgs instead of mise,
+configs linked to the checkout at `~/dev/dotfiles` (cloned on activation if
+missing), so edits need no rebuild. Versions are pinned in `flake.lock`.
+
+**WSL / Linux without NixOS** (Nix installed, e.g. with the
+[Determinate installer](https://determinate.systems/nix-installer/)):
+
+```bash
+nix run home-manager -- switch -b hm-bak --flake ~/dev/dotfiles#wsl
+home-manager switch --flake ~/dev/dotfiles#wsl   # afterwards
+```
+
+Your own `~/.bashrc` / `~/.zshrc` stay; their `rc.sh` line picks up the Nix
+tools (ahead of mise), session variables and atuin (`nix/hosts/wsl.nix`).
+
+**NixOS**, from the system flake:
+
+```nix
+inputs.dotfiles = {
+  url = "github:TheRauch1/dotfiles";
+  inputs.nixpkgs.follows = "nixpkgs-unstable";
+};
+nixpkgs.overlays = [ inputs.dotfiles.overlays.default ];   # pi, opencode
+# in the home-manager config:
+imports = [ inputs.dotfiles.homeManagerModules.default ];
+dotfiles.enable = true;
+dotfiles.shell = "home-manager";    # it owns ~/.bashrc
+dotfiles.ghostty.enable = true;     # Ghostty + ghostty/config
+dotfiles.claudeCode.enable = true;  # elsewhere Claude Code's own installer
+dotfiles.agents.gateway = "http://localhost:4000";
+```
+
+With `agents.gateway` set, pi and opencode are configured for that
+[agentgateway](https://agentgateway.dev) on each switch, offering the models
+in the machine's `/etc/agentgateway/models.json` (format in
+`nix/render-agents.sh`; test: `bash tests/nix/test_render_agents.sh`).
+Options are in `nix/home.nix` and `nix/agents.nix`.
+
 ## What's here
 
 | Path               | Linked to          | What                                     |

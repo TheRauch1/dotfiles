@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "gateway": {
+      "url": "http://localhost:4000/mcp",
+      "description": "Library docs (Context7) and other tools, through agentgateway.",
+      "exposure": "direct"
+    }
+  }
+}

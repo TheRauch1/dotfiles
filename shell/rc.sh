@@ -15,6 +15,10 @@ if [ -n "$TERM" ] && command -v infocmp >/dev/null 2>&1 && ! infocmp "$TERM" >/d
   export TERM=xterm-256color
 fi
 
+# Nix profile, session variables and atuin, where home-manager doesn't own
+# the shell files (dotfiles.shell = "rc-line"; written by nix/home.nix).
+[ -f ~/.config/dotfiles/hm.sh ] && . ~/.config/dotfiles/hm.sh
+
 # Overlays (~/.config/dotfiles.d/<name>/shell.sh), see README "Overlays".
 for f in $(find -L "${DOTFILES_D:-$HOME/.config/dotfiles.d}" -mindepth 2 -maxdepth 2 -name shell.sh 2>/dev/null | sort); do
   . "$f"

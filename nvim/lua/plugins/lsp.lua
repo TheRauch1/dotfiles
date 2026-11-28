@@ -1,4 +1,5 @@
--- Language servers come from mise (mise/config.toml) and are found on PATH.
+-- Language servers come from mise (mise/config.toml) or Nix (nix/home.nix)
+-- and are found on PATH.
 -- A server that isn't installed is simply skipped, quietly.
 local servers = {
   ty = "ty",                                  -- Python (types), like Doom's eglot + ty
