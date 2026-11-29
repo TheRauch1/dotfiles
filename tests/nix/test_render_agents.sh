@@ -38,6 +38,13 @@ check "plain id: opencode key" test "$(jq -r '.providers.agentgateway.models | k
 check "plain id: default model" test "$(jq -r .model "$h/.config/opencode/opencode.json")" = agentgateway/plain
 check "per-model compat kept" test "$(jq '.providers.agentgateway.models[0].compat.supportsStore' "$h/.pi/agent/models.json")" = true
 check "no thinkingLevelMap when not given" test "$(jq '.providers.agentgateway.models[0] | has("thinkingLevelMap")' "$h/.pi/agent/models.json")" = false
+check "no samplingParams when not given" test "$(jq '.providers.agentgateway.models[0] | has("samplingParams")' "$h/.pi/agent/models.json")" = false
+
+# 4. pi's sampling settings pass through.
+echo '[{"id":"s/m","name":"S","context":8192,"output":1024,"input":["text"],"reasoning":true,"samplingParams":{"temperature":0.7},"samplingParamsByThinkingLevel":{"high":{"top_p":0.95}}}]' > "$tmp/sampling.json"
+bash "$render" "$tmp/sampling.json" "$gw" "$h"
+check "samplingParams kept" test "$(jq '.providers.agentgateway.models[0].samplingParams.temperature' "$h/.pi/agent/models.json")" = 0.7
+check "samplingParamsByThinkingLevel kept" test "$(jq '.providers.agentgateway.models[0].samplingParamsByThinkingLevel.high.top_p' "$h/.pi/agent/models.json")" = 0.95
 
 # 4. A file that isn't valid JSON fails loudly and writes nothing.
 h=$tmp/bad

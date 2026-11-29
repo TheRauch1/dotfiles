@@ -6,7 +6,8 @@
 # <models.json> is the machine's own model list (see the README), e.g.
 #   [{"id": "local/<model>", "name": "...", "context": 131072, "output": 32768,
 #     "input": ["text"], "reasoning": true}]
-# with optional per-model "compat" and "thinkingLevelMap" (both pi). A
+# with optional per-model "compat", "thinkingLevelMap", "samplingParams" and
+# "samplingParamsByThinkingLevel" (all pi). A
 # missing file means no models. Writes <home>/.pi/agent/{models,mcp}.json and
 # <home>/.config/opencode/opencode.json; nothing if the list doesn't parse.
 set -euo pipefail
@@ -40,7 +41,9 @@ pi_models=$(jq -n --argjson m "$models" --arg gw "$gw" '{
         maxTokens: .output,
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
       } + (if .compat then { compat } else {} end)
-        + (if .thinkingLevelMap then { thinkingLevelMap } else {} end)]
+        + (if .thinkingLevelMap then { thinkingLevelMap } else {} end)
+        + (if .samplingParams then { samplingParams } else {} end)
+        + (if .samplingParamsByThinkingLevel then { samplingParamsByThinkingLevel } else {} end)]
     }
   }
 }')
