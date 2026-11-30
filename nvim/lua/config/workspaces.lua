@@ -261,7 +261,12 @@ function M.setup()
       group = group,
       once = true,
       nested = true,
-      callback = function() M.restore() end,
+      callback = function()
+        -- Restore after VimEnter: an :edit inside the event does not run
+        -- filetype detection, so every restored buffer came back with no
+        -- filetype and no syntax highlighting (bash, yaml, ...).
+        vim.schedule(function() M.restore() end)
+      end,
     })
   end
 end
