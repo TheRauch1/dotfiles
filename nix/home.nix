@@ -103,6 +103,10 @@ in
       bash-language-server
       yaml-language-server
       vscode-langservers-extracted
+
+      # Formatters conform runs on save for the languages mise doesn't cover.
+      nixfmt
+      dockerfmt
     ]
     ++ lib.optional cfg.ghostty.enable ghostty
     ++ lib.optional cfg.foot.enable foot

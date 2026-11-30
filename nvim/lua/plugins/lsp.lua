@@ -124,11 +124,19 @@ return {
         typst = { lsp_format = "prefer" },
         go = { "gofmt" },
         sh = { "shfmt" },
+        nix = { "nixfmt" },
+        dockerfile = { "dockerfmt" },
         javascript = { "prettierd", "prettier", stop_after_first = true },
         typescript = { "prettierd", "prettier", stop_after_first = true },
         typescriptreact = { "prettierd", "prettier", stop_after_first = true },
         json = { "prettierd", "prettier", stop_after_first = true },
         yaml = { "prettierd", "prettier", stop_after_first = true },
+      },
+      formatters = {
+        -- nixfmt warns unless stdin is asked for with "-"; dockerfmt drops the
+        -- file's trailing newline unless told to keep it.
+        nixfmt = { args = { "-" } },
+        dockerfmt = { args = { "-n" } },
       },
       format_on_save = function(buf)
         if vim.g.format_on_save == false or vim.b[buf].format_on_save == false then return end

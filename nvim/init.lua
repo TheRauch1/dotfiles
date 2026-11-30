@@ -20,6 +20,7 @@ end
 require("config.options")
 require("config.clipboard")
 require("config.autocmds")
+require("config.highlights")
 
 -- lazy.nvim, cloned on first start. Never prompts: failures are reported
 -- and Neovim starts without plugins.

@@ -269,3 +269,15 @@ another directory of `test_*.lua` files, `TEST_FILTER` to pick tests).
 
 Optional; LSP features turn on per language when the server is on `PATH`.
 See the table at the end of the [cheat sheet](nvim/CHEATSHEET.md#language-servers).
+
+## Formatters
+
+`conform.nvim` formats on save (`SPC c f` by hand) with the formatter of the
+filetype: ruff, rustfmt, gofmt, shfmt, prettier(d), nixfmt and dockerfmt. The
+last two come from this repo's `nix/home.nix`; the rest come from whatever is
+on `PATH` (mise, apt, brew). A missing formatter is skipped silently.
+
+Nix and Dockerfile highlighting does not use treesitter (that needs a C
+toolchain): `after/syntax/` and `lua/config/highlights.lua` fill in the groups
+`syntax/nix.vim` and `syntax/dockerfile.vim` leave unlinked. The colour
+coverage is asserted in `tests/nvim/test_highlights.lua`.

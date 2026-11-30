@@ -1,0 +1,17 @@
+# syntax=docker/dockerfile:1
+FROM nixos/nix:2.24 AS build
+ARG VERSION=1.2.3
+ARG FLAVOUR="slim"
+ENV PATH=/root/.nix-profile/bin:$PATH
+LABEL org.opencontainers.image.source=https://example.test/repo
+WORKDIR /src
+COPY . /src
+COPY --chown=1000:1000 flake.nix flake.lock /src/
+ADD https://example.test/thing.tar.gz /tmp/
+RUN echo "$VERSION" && nix-build -A foo \
+    && rm -rf /tmp/thing
+USER 1000
+VOLUME /data
+EXPOSE 8080
+HEALTHCHECK --interval=30s CMD ["/bin/sh", "-c", "true"]
+ENTRYPOINT ["/bin/sh", "-c", "echo hi"]
