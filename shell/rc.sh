@@ -7,6 +7,10 @@ export COLORTERM=truecolor
 export EDITOR=nvim
 export VISUAL=nvim
 
+# Small habits that don't deserve a command of their own.
+alias f='fzf'
+alias gp='git pull'
+
 # A terminal the server doesn't know (e.g. Ghostty's xterm-ghostty over SSH)
 # breaks tmux, nvim and tput. Fall back to a common one; colors stay 24-bit
 # via COLORTERM. Better: install the terminfo once, from the client:

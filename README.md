@@ -107,7 +107,7 @@ Options are in `nix/home.nix` and `nix/agents.nix`.
 |--------------------|--------------------|------------------------------------------|
 | `nvim/`            | `~/.config/nvim`   | Neovim config ([cheat sheet](nvim/CHEATSHEET.md)) |
 | `bin/`             | `~/.local/bin/`    | `ide`, `dev`, `pd` |
-| `shell/rc.sh`      | `~/.config/dotfiles/rc.sh` | PATH, editor, terminal fallback; sourced by your shell |
+| `shell/rc.sh`      | `~/.config/dotfiles/rc.sh` | PATH, editor, aliases, terminal fallback; sourced by your shell |
 | `flake.nix`, `nix/` | (home-manager)   | Tools and language servers, these links, shell hook, agent configs; `nix/hosts/` per kind of machine |
 | `mise/config.toml` | `~/.config/mise/config.toml` | The same tools via mise, for `setup.sh` (macOS until it uses Nix) |
 | `ghostty/config`   | `~/.config/ghostty/config`   | Option key works as Alt; terminfo copied on ssh |
