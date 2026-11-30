@@ -46,7 +46,10 @@ in
 
     repo = lib.mkOption {
       type = lib.types.str;
-      default = "https://github.com/TheRauch1/dotfiles.git";
+      # ssh: pushes from the checkout work with the machine's GitHub key. A new
+      # machine gets the checkout copied by hand (a tarball), not cloned, so
+      # the clone never has to work before the key is there.
+      default = "git@github.com:TheRauch1/dotfiles.git";
       description = "Cloned to `checkout` when that doesn't exist yet.";
     };
 
@@ -155,6 +158,9 @@ in
     };
 
     home.file = {
+      # Personal GitHub identity (name, noreply email). ~/.gitconfig, which is
+      # hand-written and not managed here, includes it for TheRauch1 remotes.
+      ".gitconfig-personal".source = live "git/gitconfig-personal";
       ".pi/agent/extensions/cockpit.ts".source = live "pi/extensions/cockpit.ts";
       ".pi/agent/extensions/command-gate.ts".source = live "pi/extensions/command-gate.ts";
     } // lib.genAttrs (map (c: ".local/bin/${c}") commands)

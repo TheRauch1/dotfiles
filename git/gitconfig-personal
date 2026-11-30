@@ -1,0 +1,7 @@
+# Personal GitHub (github.com/TheRauch1): commits as therauch1, with GitHub's
+# noreply address, so no private email lands in public history. ~/.gitconfig
+# includes this file only for TheRauch1 remotes; everything else keeps the
+# identity written there by hand (this repo holds no work email).
+[user]
+	name = therauch1
+	email = 16015721+TheRauch1@users.noreply.github.com
