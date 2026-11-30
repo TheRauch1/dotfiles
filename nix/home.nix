@@ -160,6 +160,16 @@ in
     } // lib.genAttrs (map (c: ".local/bin/${c}") commands)
       (f: { source = live "bin/${baseNameOf f}"; });
 
+    # atuin only records from the moment it is installed. A machine whose
+    # shells predate it imports that history once: the missing DB is the
+    # marker, so later switches never import (and never duplicate) again.
+    home.activation.atuinImport = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      if [ ! -e "$HOME/.local/share/atuin/history.db" ]; then
+        [ -f "$HOME/.bash_history" ] && run ${lib.getExe pkgs.atuin} import bash || true
+        [ -f "$HOME/.zsh_history" ] && run ${lib.getExe pkgs.atuin} import zsh || true
+      fi
+    '';
+
     home.activation.dotfilesCheckout = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       if [ ! -e ${lib.escapeShellArg cfg.checkout} ]; then
         run ${pkgs.git}/bin/git clone ${lib.escapeShellArg cfg.repo} ${lib.escapeShellArg cfg.checkout} \
