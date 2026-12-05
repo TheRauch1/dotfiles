@@ -277,7 +277,7 @@ is optional:
 | `shell.sh`                    | bash, zsh | `shell/rc.sh` sources every `dotfiles.d/*/shell.sh` at its end. |
 | `CHEATSHEET.md`               | Neovim    | Appended to `SPC ?` (cheat sheet). |
 | `pi/command-gate.json`        | pi        | `{"rules": [{"match": "kubectl*", "approval": "deny"}]}`: `*`-glob rules (`allow`, `prompt`, `deny`) checked before the pi command gate's own; first match wins. A file that does not parse blocks every bash command until fixed and `/reload`ed. |
-| `setup.sh`                    | you       | Run by hand: links the overlay into `dotfiles.d`, installs, logs in. Safe to re-run. |
+| `setup.sh`                    | you       | Run by hand, if the overlay ships one: e.g. links itself into `dotfiles.d`, installs, logs in. Safe to re-run. |
 
 Overlays only add, never edit files here. Removing the `dotfiles.d/<name>` link removes the overlay.
 

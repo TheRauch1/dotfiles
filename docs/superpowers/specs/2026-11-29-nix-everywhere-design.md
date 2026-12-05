@@ -1,5 +1,12 @@
 # Nix everywhere: one home-manager setup for the VMs, WSL and the Mac
 
+> **Superseded in part (2026-12-05):** the direction held up, but the
+> packaging did not. pi and opencode are **not** built in dotfiles any more;
+> they (and the tools) live in the private nixos flake (`pkgs/`,
+> `modules/tools.nix`), and dotfiles is a pure config module. The WSL/Mac
+> entry points are `homeConfigurations.wsl` / `.macbook` in nixos, not in
+> dotfiles. See the READMEs of dotfiles and nixos.
+
 ## Intent
 
 Today the user-level setup exists twice:
