@@ -14,15 +14,29 @@ map("n", "<esc>", "<cmd>nohlsearch<cr><esc>", "Clear search highlight")
 map("t", "<C-x>", "<C-\\><C-n>", "Leave terminal mode")
 map("n", "]b", "<cmd>bnext<cr>", "Next buffer")
 map("n", "[b", "<cmd>bprevious<cr>", "Previous buffer")
+map("n", "]w", "<cmd>tabnext<cr>", "Next workspace")
+map("n", "[w", "<cmd>tabprevious<cr>", "Previous workspace")
 map("n", "]e", function() vim.diagnostic.jump({ count = 1, float = true }) end, "Next error")
 map("n", "[e", function() vim.diagnostic.jump({ count = -1, float = true }) end, "Previous error")
 map("x", "<", "<gv", "Indent left")
 map("x", ">", ">gv", "Indent right")
 
+-- Files opened from the pickers or oil open as their own workspace (tab).
+local function workspace_confirm(picker, item)
+  picker:close()
+  if item and item.file then require("config.workspaces").open_file(item.file) end
+end
+local function pick_files(opts)
+  return function()
+    Snacks.picker.files(vim.tbl_extend("force", { confirm = workspace_confirm }, opts or {}))
+  end
+end
+
 leader("?", util.cheatsheet, "Cheat sheet")
 leader(":", pick("commands"), "Run a command (M-x)")
 leader(";", pick("command_history"), "Command history")
-leader("x", function() Snacks.scratch() end, "Scratch buffer")
+leader("x", function() require("config.workspaces").close_tab() end, "Close workspace (tab)")
+leader("X", function() require("config.workspaces").open_scratch() end, "Scratch buffer (new workspace)")
 leader("`", "<cmd>e #<cr>", "Previous file")
 
 -- Files & projects --------------------------------------------------------
@@ -32,13 +46,13 @@ leader(",", pick("buffers"), "Switch buffer")
 leader("/", util.grep, "Search in project")
 leader("*", util.grep_word, "Search word in project", { "n", "x" })
 
-leader("ff", function() Snacks.picker.files({ cwd = util.dir() }) end, "Find file here")
-leader("fr", pick("recent"), "Recent files")
+leader("ff", pick_files({ cwd = util.dir() }), "Find file here (new workspace)")
+leader("fr", function() Snacks.picker.recent({ confirm = workspace_confirm }) end, "Recent files (new workspace)")
 leader("fs", "<cmd>write<cr>", "Save file")
 leader("fS", "<cmd>wall<cr>", "Save all files")
 leader("fy", function() util.copy(vim.fn.expand("%:p")) end, "Copy file path")
 leader("fY", function() util.copy(vim.fn.expand("%:.")) end, "Copy relative file path")
-leader("fp", function() Snacks.picker.files({ cwd = vim.fn.stdpath("config") }) end, "Neovim config files")
+leader("fp", pick_files({ cwd = vim.fn.stdpath("config") }), "Neovim config files (new workspace)")
 
 leader("pp", function() require("config.workspaces").pick_project() end, "Open project (~/dev) as a workspace")
 leader("pf", util.project_files, "Find file in project")
@@ -130,6 +144,8 @@ leader("gpO", "<cmd>Octo review<cr>", "octo: review this PR")
 -- Windows -----------------------------------------------------------------
 leader("wv", "<cmd>vsplit<cr>", "Split right")
 leader("ws", "<cmd>split<cr>", "Split below")
+leader("wV", function() require("config.workspaces").pop_to_split("v") end, "Move this file into a vertical split (before/after)")
+leader("wS", function() require("config.workspaces").pop_to_split("s") end, "Move this file into a horizontal split (before/after)")
 leader("ww", "<C-w>w", "Next window")
 leader("wh", "<C-w>h", "Window left")
 leader("wj", "<C-w>j", "Window below")

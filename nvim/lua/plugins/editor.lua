@@ -1,3 +1,28 @@
+-- oil: open the entry (files as their own workspace tab; directories
+-- navigate in place or in a new float). Used for both `l` and `<CR>`.
+local function oil_open()
+  local oil = require("oil")
+  local entry = oil.get_cursor_entry()
+  if not entry then return end
+  if vim.fn.mode():lower() == "v" or vim.fn.mode() == "\22" then
+    -- Visual range: open every selected entry in its own tab (no re-labelling).
+    oil.select({ tab = true, close = true })
+    return
+  end
+  if entry.type == "directory" then
+    local path = vim.fs.normalize((oil.get_current_dir() or "") .. entry.name)
+    if vim.api.nvim_win_get_config(0).relative ~= "" then oil.open_float(path) else oil.open(path) end
+    return
+  end
+  oil.select({
+    tab = true,
+    close = true,
+    handle_buffer_callback = function(buf)
+      require("config.workspaces").open_buffer_in_workspace(buf)
+    end,
+  })
+end
+
 return {
   -- `jk` typed quickly leaves insert mode: iPad keyboards have no Esc.
   -- (C-[ also works.) Doom: evil-escape, 0.2 s.
@@ -85,7 +110,8 @@ return {
       float = { padding = 2, max_width = 100, max_height = 30 },
       keymaps = {
         ["h"] = { "actions.parent", mode = "n" },
-        ["l"] = { "actions.select", mode = "n" },
+        ["l"] = { oil_open, mode = { "n", "x" }, desc = "Open (file: new workspace)" },
+        ["<CR>"] = { oil_open, mode = { "n", "x" }, desc = "Open (file: new workspace)" },
         ["q"] = { "actions.close", mode = "n" },
         ["+"] = { function() vim.api.nvim_feedkeys("o", "n", false) end, mode = "n", desc = "New file / folder/ (type a name, then :w)" },
       },

@@ -157,9 +157,20 @@ starts waiting (`vim.g.agent_autopeek = true` opens it instead).
 | `SPC w d`             | close window             |
 | `SPC w m`             | maximize / restore       |
 | `SPC 1..9`            | jump to window by number |
+| `]w` / `[w`             | next / previous workspace (tab wrap) |
 | `SPC TAB TAB`         | list workspaces (tabs)   |
 | `SPC TAB n` / `d`     | new / close workspace    |
 | `SPC TAB 1..9`        | switch workspace         |
+| `SPC x`               | close this workspace     |
+| `SPC X`               | scratch buffer in a new workspace |
+| `SPC w V` / `SPC w S` | move this file into a vertical / horizontal split of the previous tab |
+
+Files from the pickers (`SPC <space>`, `SPC f f`, `SPC f r`, `SPC f p`) and
+from oil (`l` / `RET`) open as their own workspace: one tab per file, `:tcd`
+set to the file's repo root (or its folder), the tab labelled with the file
+name. `SPC w V` pulls such a one-file workspace back into a split next to
+the previous tab (in place if the tab has several windows, or if it's the
+only one).
 
 ## Live diff (watch a coding agent work)
 
