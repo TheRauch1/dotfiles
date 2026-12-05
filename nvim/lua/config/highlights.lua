@@ -29,8 +29,9 @@ local function apply()
   for group, target in pairs(M.links) do
     vim.api.nvim_set_hl(0, group, { link = target })
   end
-  -- The workspace strip in the status line: bold yellow numbers.
-  vim.api.nvim_set_hl(0, "CockpitWsNum", { fg = "#e5c07b", bold = true })
+  -- The workspace strip in the status line: bold, the green the rest of
+  -- the setup uses (sway waybar's accent green).
+  vim.api.nvim_set_hl(0, "CockpitWsNum", { fg = "#9ece6a", bold = true })
 end
 
 apply()

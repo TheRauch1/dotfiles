@@ -59,6 +59,7 @@ return {
         globalstatus = true,
         component_separators = "",
         section_separators = "",
+        always_show_tabline = true,
         disabled_filetypes = { statusline = { "snacks_dashboard" } },
       },
       sections = {
@@ -67,12 +68,21 @@ return {
         lualine_c = { { "filename", path = 1 },
           { "diagnostics", symbols = { error = "E", warn = "W", info = "I", hint = "H" } } },
         lualine_x = {
-          { function() return require("config.workspaces").component() end },
           { function() return require("config.agent").statusline() end,
             color = function() return require("config.agent").statusline_color() end },
           "lsp_status", "filetype" },
         lualine_y = { "progress" },
         lualine_z = { "location" },
+      },
+      -- Upper bar: the workspaces strip (files, numbered like SPC TAB 1..9).
+      -- The lower bar keeps mode, branch, file info and the agent status.
+      tabline = {
+        lualine_a = {},
+        lualine_b = {},
+        lualine_c = { { function() return require("config.workspaces").component() end } },
+        lualine_x = {},
+        lualine_y = {},
+        lualine_z = {},
       },
     },
   },
