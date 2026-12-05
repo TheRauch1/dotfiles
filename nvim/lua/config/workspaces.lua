@@ -1,9 +1,9 @@
 -- Projects as workspaces (tab pages), remembered across restarts.
 --
 -- One Neovim holds all your projects: each tab page is one project (its
--- own :tcd), with its own agent drawer (config/agent.lua). The tab line
--- lists them with the agent's state, so you see at a glance which project
--- is waiting for you.
+-- own :tcd), with its own agent drawer (config/agent.lua). The status line
+-- lists them with their numbers and the agent's state, so you see at a
+-- glance which project is waiting for you.
 --
 -- The layout is saved to stdpath("state")/cockpit/<name>.json whenever it
 -- changes and on exit: per project its directory, the file you were in,
@@ -185,29 +185,57 @@ function M.pick_project()
 end
 
 ---------------------------------------------------------------------------
--- Tab line: " 1 api ● │ 2 web ◐ "
+-- The workspace strip for the status line: " 1 dotfiles │ 2 a.txt ◐ ".
+-- Numbers match SPC TAB 1..9; clickable; at most 9 entries windowed around
+-- the current one; labels capped. The current workspace is highlighted.
 ---------------------------------------------------------------------------
 
-function M.tabline()
-  local agent = require("config.agent")
-  local cur = vim.fn.tabpagenr()
-  local s = {}
-  for i, tab in ipairs(vim.api.nvim_list_tabpages()) do
-    local root = tab_cwd(i)
-    local label = root and vim.fn.fnamemodify(root, ":t") or ""
-    if vim.t[tab].cockpit_file then
-      label = vim.fn.fnamemodify(vim.t[tab].cockpit_file, ":t")
-    end
-    local mark = agent.mark(root)
-    s[#s + 1] = (i == cur and "%#TabLineSel#" or "%#TabLine#")
-      .. ("%%%dT %d %s%s "):format(i, i, label, mark ~= "" and (" " .. mark) or "")
+--- The status line can't use %N T click regions (tabline only); %N@func@
+--- does the same for the status line. Middle click closes the workspace.
+function M.switch(minwid, _, button, _)
+  if button == "m" then
+    local ok, err = pcall(vim.cmd, "tabclose " .. tostring(minwid))
+    if not ok then vim.notify(err, vim.log.levels.WARN) end
+  else
+    vim.cmd("tabnext " .. tostring(minwid))
   end
-  return table.concat(s, "%#TabLineFill#│") .. "%#TabLineFill#%T"
 end
 
-function M.setup_tabline()
-  vim.o.tabline = "%!v:lua.require'config.workspaces'.tabline()"
-  vim.o.showtabline = 2 -- always: it's the project switcher
+function M.component()
+  local agent = require("config.agent")
+  local tabs = vim.api.nvim_list_tabpages()
+  local n = #tabs
+  if n == 0 then return "" end
+  local cur = vim.fn.tabpagenr()
+  local window = 9
+  local start = 1
+  if n > window then
+    start = math.max(1, math.min(cur - math.floor(window / 2), n - window + 1))
+  end
+  local entries = {}
+  for i = start, math.min(start + window - 1, n) do
+    local tab = tabs[i]
+    local root = tab_cwd(i)
+    local label = vim.t[tab].cockpit_file
+        and vim.fn.fnamemodify(vim.t[tab].cockpit_file, ":t")
+      or (root and vim.fn.fnamemodify(root, ":t") or "")
+    if label == "" then label = "[no file]" end
+    if #label > 18 then label = label:sub(1, 17) .. "…" end
+    local mark = root and agent.mark(root) or ""
+    local group = i == cur and "%#TabLineSel#" or "%#TabLine#"
+    local click = ("%%%d@v:lua.require'config.workspaces'.switch@"):format(i)
+    entries[#entries + 1] = table.concat({
+      group, click,
+      " %#CockpitWsNum#", tostring(i),
+      group, " ", label,
+      mark ~= "" and (" " .. mark) or "",
+      group, " %X",
+    })
+  end
+  local s = table.concat(entries, "%#TabLineFill#│")
+  if start > 1 then s = " %#TabLine#%#CockpitWsNum#<%#TabLineFill#│" .. s end
+  if start + window - 1 < n then s = s .. "%#TabLineFill#│%#TabLine#%#CockpitWsNum#> " end
+  return s
 end
 
 ---------------------------------------------------------------------------
@@ -338,7 +366,7 @@ function M.setup()
       })
     end
   else
-    M.setup_tabline()
+    -- The workspace strip lives in the status line (lualine component).
   end
   local group = vim.api.nvim_create_augroup("cockpit_workspaces", { clear = true })
   vim.api.nvim_create_autocmd({ "TabNewEntered", "TabClosed", "TabEnter", "DirChanged", "BufEnter", "VimLeavePre" }, {

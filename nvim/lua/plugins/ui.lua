@@ -67,6 +67,7 @@ return {
         lualine_c = { { "filename", path = 1 },
           { "diagnostics", symbols = { error = "E", warn = "W", info = "I", hint = "H" } } },
         lualine_x = {
+          { function() return require("config.workspaces").component() end },
           { function() return require("config.agent").statusline() end,
             color = function() return require("config.agent").statusline_color() end },
           "lsp_status", "filetype" },

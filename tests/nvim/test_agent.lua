@@ -266,7 +266,6 @@ return {
     ws.open(root)
     T.eq(vim.t.cockpit_watch, root)
     T.ok(agent.agents[root] and agent.agents[root].split, "agent beside the diff")
-    T.eq(vim.o.showtabline, 2)
     reset()
   end,
 
@@ -345,7 +344,7 @@ return {
     T.eq(vim.fn.getcwd(), r2)
     ws.open(r1, { files = false })
     T.eq(vim.fn.tabpagenr(), 1, "existing workspace selected")
-    local line = ws.tabline()
+    local line = ws.component()
     T.ok(line:find("api", 1, true) and line:find("web", 1, true), line)
     reset()
   end,

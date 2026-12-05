@@ -123,7 +123,7 @@ Typst via tinymist. JS/TS/JSON/YAML only if prettier is installed.
 Start everything with `dev` in the shell: it restores your projects (one
 tab each, with their layout and conversation) and survives SSH drops.
 `SPC p p` opens a project in the watch layout: agent left, live diff
-right (under 120 columns one at a time). Tab line: `●` agent waiting for
+right (under 120 columns one at a time). The status line: `●` agent waiting for
 you, `◐` working, `○` idle.
 
 | Key            | Does                                             |
@@ -165,6 +165,8 @@ starts waiting (`vim.g.agent_autopeek = true` opens it instead).
 | `SPC X`               | scratch buffer in a new workspace |
 | `SPC w V` / `SPC w S` | move this file into a vertical / horizontal split of the previous tab |
 
+The workspaces strip in the status line (bottom) lists them with numbers
+(matching `SPC TAB 1..9`); click one to switch, middle click to close it.
 Files from the pickers (`SPC <space>`, `SPC f f`, `SPC f r`, `SPC f p`) and
 from oil (`l` / `RET`) open as their own workspace: one tab per file, `:tcd`
 set to the file's repo root (or its folder), the tab labelled with the file

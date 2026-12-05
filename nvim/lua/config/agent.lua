@@ -3,7 +3,7 @@
 -- code as a big float (fullscreen on narrow screens) and slides away again
 -- with the same key, still running.
 --
---   * The status line and tab line show what each agent is doing: working,
+--   * The status line shows what each agent is doing: working,
 --     waiting for you, or idle. When one starts waiting while you're in the
 --     code, you get a notification (vim.g.agent_autopeek opens it instead).
 --   * SPC a s/f/e/h paste context into the agent (selection with path:lines,
@@ -177,7 +177,7 @@ function M.statusline_color()
   return { fg = "#7f848e" }
 end
 
---- One-character mark for the tab line.
+--- One-character mark for the workspace strip in the status line.
 function M.mark(root)
   local s = M.state(M.agents[root])
   return ({ working = "◐", waiting = "●", idle = "○", exited = "✕", resume = "○" })[s] or ""
@@ -198,7 +198,7 @@ local function on_tick()
     end
   end
   if next(M.agents) then
-    vim.cmd("redrawstatus | redrawtabline")
+    vim.cmd("redrawstatus")
   end
 end
 

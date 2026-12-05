@@ -155,7 +155,7 @@ the text of `[text](url)` links is clickable too.
 ## Cockpit: one SSH session, all projects and agents
 
 Built for a small laptop screen and nothing but an SSH session into the
-dev machine. Every project is a tab with its own agent (pi); the tab line
+dev machine. Every project is a tab with its own agent (pi); the status line
 shows which agent is working (`◐`) or waiting for you (`●`), and you get a
 notification when one is done.
 
