@@ -2,9 +2,7 @@
 # so editing nvim/ or cockpit/ needs no rebuild and lazy.nvim can still
 # write nvim/lazy-lock.json. Installs nothing by itself: the importer
 # provides the tools (e.g. the nixos flake's tools aspect: neovim, tmux,
-# the agents, ...) and applies the packages it wants (pi, opencode) as an
-# overlay. Uses the importer's pkgs only for rendering the agent configs
-# (agents.nix).
+# the agents, ...).
 #
 #   imports = [ dotfiles.homeManagerModules.default ];
 #   dotfiles.enable = true;
@@ -18,8 +16,6 @@ let
   ownShell = cfg.shell == "home-manager";
 in
 {
-  imports = [ ./agents.nix ];
-
   options.dotfiles = {
     enable = lib.mkEnableOption "the dotfiles (Neovim, cockpit, pi, tools)";
 

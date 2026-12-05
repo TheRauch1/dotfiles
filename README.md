@@ -28,17 +28,13 @@ dotfiles.shell = "home-manager";    # it owns ~/.bashrc
 dotfiles.ghostty.enable = true;     # Ghostty + ghostty/config (package: the tools aspect, on Linux)
 dotfiles.foot.enable = true;        # foot + foot/foot.ini (looks like Ghostty)
 dotfiles.claudeCode.enable = true;  # elsewhere Claude Code's own installer
-dotfiles.agents.gateway = "http://localhost:4000";
 ```
 
-With `agents.gateway` set, pi and opencode are configured for that
-[agentgateway](https://agentgateway.dev) on each switch, offering the models
-in the machine's `/etc/agentgateway/models.json` (format in
-`nix/render-agents.sh`; test: `bash tests/nix/test_render_agents.sh`).
-Options are in `nix/home.nix` and `nix/agents.nix`. This repo installs no
-packages: the importer provides the agents themselves (the nixos flake
-installs pi and opencode from its overlay) and the CLI tools (its `tools`
-aspect), for the NixOS VMs and for WSL and the MacBook alike.
+This repo installs no packages: the importer provides them (the nixos
+flake's `tools` aspect: neovim, tmux, the language servers; its `pkgs/`: pi
+and opencode), and renders the agent configs on machines with a gateway
+(its `agents` aspect; see the nixos README). The pi/opencode binaries and
+the Nix logic live there, not here.
 
 ### WSL (Ubuntu 24.04, or Linux without NixOS)
 
