@@ -1,15 +1,46 @@
 # dotfiles
 
 Neovim, tuned for terminal use over SSH (a Linux box or VM, from a laptop
-or an iPad) and for working with a coding agent ([pi](https://pi.dev)). Tools come from
-[Nix](https://nixos.org) through [home-manager](https://github.com/nix-community/home-manager),
-so the same setup, at the same versions (`flake.lock`), runs on NixOS, WSL and
-macOS. Configs are linked to the checkout at `~/dev/dotfiles`, so edits need
-no rebuild.
+or an iPad) and for working with a coding agent ([pi](https://pi.dev)). This repo is
+**the configuration only**: Neovim, Cockpit, pi/opencode configs, the shell
+snippet and the `bin/` commands, linked to the checkout at `~/dev/dotfiles`,
+so edits need no rebuild. The tools themselves (Neovim, language servers,
+pi, opencode, ...) and the home-manager entry points live in the
+[nixos](https://github.com/TheRauch1/nixos) flake (private): its `tools`
+aspect is shared by the NixOS VMs and by the standalone home-manager
+configurations for WSL (`#wsl`) and the MacBook (`#macbook`).
 
 ## Install
 
-### WSL (or Linux without NixOS)
+### NixOS
+
+The tools and the wiring live in the nixos flake (its `tools` aspect and the
+kajra module); this repo is pulled in as an input:
+
+```nix
+inputs.dotfiles = {
+  url = "github:TheRauch1/dotfiles";
+};
+# in the home-manager config:
+imports = [ inputs.dotfiles.homeManagerModules.default ];
+dotfiles.enable = true;
+dotfiles.shell = "home-manager";    # it owns ~/.bashrc
+dotfiles.ghostty.enable = true;     # Ghostty + ghostty/config (package: the tools aspect, on Linux)
+dotfiles.foot.enable = true;        # foot + foot/foot.ini (looks like Ghostty)
+dotfiles.claudeCode.enable = true;  # elsewhere Claude Code's own installer
+dotfiles.agents.gateway = "http://localhost:4000";
+```
+
+With `agents.gateway` set, pi and opencode are configured for that
+[agentgateway](https://agentgateway.dev) on each switch, offering the models
+in the machine's `/etc/agentgateway/models.json` (format in
+`nix/render-agents.sh`; test: `bash tests/nix/test_render_agents.sh`).
+Options are in `nix/home.nix` and `nix/agents.nix`. This repo installs no
+packages: the importer provides the agents themselves (the nixos flake
+installs pi and opencode from its overlay) and the CLI tools (its `tools`
+aspect), for the NixOS VMs and for WSL and the MacBook alike.
+
+### WSL (Ubuntu 24.04, or Linux without NixOS)
 
 1. **systemd** (new Ubuntu WSL images have it on). If `ps -p 1 -o comm=`
    doesn't print `systemd`, put this in `/etc/wsl.conf`, then run
@@ -27,13 +58,19 @@ no rebuild.
    curl -fsSL https://install.determinate.systems/nix | sh -s -- install
    ```
 
-3. **This repo** and the first switch (`nix run` fetches home-manager
-   itself; `-b hm-bak` moves files in the way aside instead of failing):
+3. **This repo and the nixos flake**, then the switch (`--override-input`
+   uses the local dotfiles checkout, so uncommitted changes count; without
+   it the pinned GitHub one is used):
 
    ```bash
    git clone https://github.com/TheRauch1/dotfiles ~/dev/dotfiles
-   nix run home-manager -- switch -b hm-bak --flake ~/dev/dotfiles#wsl
+   git clone git@github.com:TheRauch1/nixos ~/dev/nixos
+   nix run github:nix-community/home-manager -- switch -b hm-bak --flake ~/dev/nixos#wsl --override-input dotfiles path:$HOME/dev/dotfiles
    ```
+
+   `nixos` is a private repo: the machine needs GitHub SSH access, or a
+   tarball copy. Without `--override-input` the step works with the pinned
+   public dotfiles alone.
 
 4. **The shell hook.** home-manager leaves your `~/.zshrc` / `~/.bashrc`
    alone; this one line in each shell you use picks up the Nix tools,
@@ -49,57 +86,43 @@ no rebuild.
 6. **pi's model:** `~/.config/cockpit/pi-endpoint.sh <name> <base-url>` (see
    [below](#cockpit-one-ssh-session-all-projects-and-agents)).
 
-`nix/hosts/wsl.nix` is written for the user `kajra` (`/home/kajra`); for
-another user, change `home.username` and `home.homeDirectory` there first.
-
 **Updating**, any time later:
 
 ```bash
-cd ~/dev/dotfiles
-git pull                                   # configs; links pick them up
-nix flake update                           # newer tool versions (optional)
-home-manager switch --flake ~/dev/dotfiles#wsl
+cd ~/dev/nixos && git pull && cd ~/dev/dotfiles && git pull
+home-manager switch --flake ~/dev/nixos#wsl --override-input dotfiles path:$HOME/dev/dotfiles
 home-manager switch --rollback             # if the new one is broken
 ```
 
-### macOS (until it moves to Nix too)
+### macOS
 
-```bash
-git clone https://github.com/TheRauch1/dotfiles ~/dev/dotfiles
-~/dev/dotfiles/setup.sh
-```
+No nix-darwin; Nix manages only the user environment. GUI applications
+stay in Homebrew.
 
-`setup.sh` is a plain bash script: it symlinks the configs into place
-(backing up anything already there), links the commands in `bin/` to
-`~/.local/bin`, adds the `rc.sh` line to `~/.bashrc` / `~/.zshrc`, and
-installs [mise](https://mise.jdx.dev) and the tools in `mise/config.toml`.
-Re-run it any time, e.g. after `git pull`. Don't use it on a machine set up
-with Nix.
+1. **Nix**, with the Determinate installer; open a new shell afterwards:
 
-### NixOS
+   ```bash
+   curl -fsSL https://install.determinate.systems/nix | sh -s -- install
+   ```
 
+2. **Ghostty** (and anything else graphical) from Homebrew:
+   `brew install --cask ghostty`. The dotfiles only link its config.
 
-```nix
-inputs.dotfiles = {
-  url = "github:TheRauch1/dotfiles";
-  inputs.nixpkgs.follows = "nixpkgs-unstable";
-};
-nixpkgs.overlays = [ inputs.dotfiles.overlays.default ];   # pi, opencode
-# in the home-manager config:
-imports = [ inputs.dotfiles.homeManagerModules.default ];
-dotfiles.enable = true;
-dotfiles.shell = "home-manager";    # it owns ~/.bashrc
-dotfiles.ghostty.enable = true;     # Ghostty + ghostty/config
-dotfiles.foot.enable = true;        # foot + foot/foot.ini (looks like Ghostty)
-dotfiles.claudeCode.enable = true;  # elsewhere Claude Code's own installer
-dotfiles.agents.gateway = "http://localhost:4000";
-```
+3. **This repo and the nixos flake**, then the switch:
 
-With `agents.gateway` set, pi and opencode are configured for that
-[agentgateway](https://agentgateway.dev) on each switch, offering the models
-in the machine's `/etc/agentgateway/models.json` (format in
-`nix/render-agents.sh`; test: `bash tests/nix/test_render_agents.sh`).
-Options are in `nix/home.nix` and `nix/agents.nix`.
+   ```bash
+   git clone https://github.com/TheRauch1/dotfiles ~/dev/dotfiles
+   git clone git@github.com:TheRauch1/nixos ~/dev/nixos
+   nix run github:nix-community/home-manager -- switch -b hm-bak --flake ~/dev/nixos#macbook --override-input dotfiles path:$HOME/dev/dotfiles
+   ```
+
+   `nixos` is a private repo: the Mac needs GitHub SSH access, or a tarball
+   copy. Everything after the first switch works the same as on WSL: add
+   the `rc.sh` line to your `~/.zshrc` (step 4 above), updating and
+   `--rollback` as above.
+
+4. **Claude Code** keeps its own installer:
+   `curl -fsSL https://claude.ai/install.sh | bash`.
 
 ## What's here
 
@@ -108,8 +131,7 @@ Options are in `nix/home.nix` and `nix/agents.nix`.
 | `nvim/`            | `~/.config/nvim`   | Neovim config ([cheat sheet](nvim/CHEATSHEET.md)) |
 | `bin/`             | `~/.local/bin/`    | `ide`, `dev`, `pd` |
 | `shell/rc.sh`      | `~/.config/dotfiles/rc.sh` | PATH, editor, aliases, terminal fallback; sourced by your shell |
-| `flake.nix`, `nix/` | (home-manager)   | Tools and language servers, these links, shell hook, agent configs; `nix/hosts/` per kind of machine |
-| `mise/config.toml` | `~/.config/mise/config.toml` | The same tools via mise, for `setup.sh` (macOS until it uses Nix) |
+| `flake.nix`, `nix/` | (home-manager)   | The home-manager module (configs only) and the agent configs; the tools come from the importer (the nixos flake) |
 | `ghostty/config`   | `~/.config/ghostty/config`   | Option key works as Alt; terminfo copied on ssh |
 | `foot/foot.ini`    | `~/.config/foot/foot.ini`    | foot, set up like Ghostty (for VMs, where Ghostty is slow) |
 | `cockpit/`         | `~/.config/cockpit`          | `dev` and `ide` sessions, agent hooks ([below](#cockpit-one-ssh-session-all-projects-and-agents)) |
@@ -211,7 +233,7 @@ ide            # open (or reattach); after a reboot it reopens every project
 | `Ctrl+b w` | jump to the next agent waiting for you |
 | `Ctrl+b X` | close a project (not reopened next time) |
 | `Ctrl+b R` | reload a project: editor and agent restart where they were (Neovim must have no unsaved changes) |
-| `Ctrl+b Q` | restart all of `ide` (tmux, every editor and agent), e.g. after `git pull` + `setup.sh`: every project comes back and you land on the same tab |
+| `Ctrl+b Q` | restart all of `ide` (tmux, every editor and agent), e.g. after `git pull` of this repo: every project comes back and you land on the same tab |
 | `Ctrl+b ?` | all keys ([cockpit/ide/KEYS](cockpit/ide/KEYS)) |
 
 In its Neovim, `SPC a s/e/h/i` paste into the agent pane next to it.
@@ -253,13 +275,11 @@ is optional:
 |-------------------------------|-----------|--------------|
 | `nvim/lua/overlay/<mod>.lua`  | Neovim    | `<overlay>/nvim` joins the runtimepath after lazy.nvim has started, then every `overlay/*.lua` is required (overlays and modules sorted by name) once the keymaps are set. A module that fails is reported with one error message and startup continues. |
 | `shell.sh`                    | bash, zsh | `shell/rc.sh` sources every `dotfiles.d/*/shell.sh` at its end. |
-| `mise.toml`                   | mise      | The overlay's `setup.sh` links it to `~/.config/mise/conf.d/<name>.toml` (native mise feature). |
 | `CHEATSHEET.md`               | Neovim    | Appended to `SPC ?` (cheat sheet). |
 | `pi/command-gate.json`        | pi        | `{"rules": [{"match": "kubectl*", "approval": "deny"}]}`: `*`-glob rules (`allow`, `prompt`, `deny`) checked before the pi command gate's own; first match wins. A file that does not parse blocks every bash command until fixed and `/reload`ed. |
 | `setup.sh`                    | you       | Run by hand: links the overlay into `dotfiles.d`, installs, logs in. Safe to re-run. |
 
-Overlays only add, never edit files here. Removing the
-`dotfiles.d/<name>` link (and its `conf.d` file) removes the overlay.
+Overlays only add, never edit files here. Removing the `dotfiles.d/<name>` link removes the overlay.
 
 Tests for the Neovim config run headless:
 `nvim --headless -c "luafile tests/nvim/run.lua"` (set `TEST_DIR` to run
@@ -275,7 +295,7 @@ See the table at the end of the [cheat sheet](nvim/CHEATSHEET.md#language-server
 `conform.nvim` formats on save (`SPC c f` by hand) with the formatter of the
 filetype: ruff, rustfmt, gofmt, shfmt, prettier(d), nixfmt and dockerfmt. The
 last two come from this repo's `nix/home.nix`; the rest come from whatever is
-on `PATH` (mise, apt, brew). A missing formatter is skipped silently.
+on `PATH` (the importer's tools, or apt/brew on machines without Nix). A missing formatter is skipped silently.
 
 Nix and Dockerfile highlighting does not use treesitter (that needs a C
 toolchain): `after/syntax/` and `lua/config/highlights.lua` fill in the groups
