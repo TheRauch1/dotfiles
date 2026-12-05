@@ -222,11 +222,12 @@ function M.component()
     if label == "" then label = "[no file]" end
     if #label > 18 then label = label:sub(1, 17) .. "…" end
     local mark = root and agent.mark(root) or ""
-    local group = i == cur and "%#TabLineSel#" or "%#TabLine#"
+    local group = i == cur and "%#CockpitWsSel#" or "%#TabLine#"
+    local num_group = i == cur and "%#CockpitWsSel#" or "%#CockpitWsNum#"
     local click = ("%%%d@v:lua.require'config.workspaces'.switch@"):format(i)
     entries[#entries + 1] = table.concat({
       group, click,
-      " %#CockpitWsNum#", tostring(i),
+      " ", num_group, tostring(i),
       group, " ", label,
       mark ~= "" and (" " .. mark) or "",
       group, " %X",

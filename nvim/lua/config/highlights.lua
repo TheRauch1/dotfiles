@@ -30,8 +30,10 @@ local function apply()
     vim.api.nvim_set_hl(0, group, { link = target })
   end
   -- The workspace strip in the status line: bold, the green the rest of
-  -- the setup uses (sway waybar's accent green).
+  -- the setup uses (sway waybar's accent green). The selected workspace
+  -- gets it as background, like the waybar's focused button.
   vim.api.nvim_set_hl(0, "CockpitWsNum", { fg = "#9ece6a", bold = true })
+  vim.api.nvim_set_hl(0, "CockpitWsSel", { bg = "#9ece6a", fg = "#1a1b26", bold = true })
 end
 
 apply()
