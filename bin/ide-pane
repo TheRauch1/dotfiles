@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+# ide-pane: let a coding agent run a command in a tmux pane of its own, where
+# you can watch it (and type into it), instead of inside its tool call. For
+# agents running in `ide` (or any tmux); see skills/ide-panes/SKILL.md.
+#
+#   ide-pane run  [--name N] [--cwd DIR] [--keep] 'command'   start, return at once
+#   ide-pane ask  [--name N] [--cwd DIR] 'command'            same, but it needs you
+#                 (sudo, a password, a prompt): the pane gets the focus and the
+#                 project's tab shows "!" until it is done
+#   ide-pane wait ID [--timeout SEC]   until it ends, at most SEC (default 100,
+#                 under a tool call's usual 2-minute limit): the last lines
+#                 and its exit code; 124 = still running, wait again
+#   ide-pane tail ID [LINES]           its output so far (default 40 lines)
+#   ide-pane list                      this machine's panes, newest first
+#   ide-pane close ID                  stop it (if running) and close its pane
+#
+# The pane opens full width under the editor and the agent, without taking
+# the focus (except `ask`). Its output is logged (what the pane shows, colours
+# stripped when read back; a password typed at a prompt is not echoed, so it
+# is not logged). A pane that succeeds closes itself; one that fails (or
+# --keep) stays until you press Enter or the agent runs `close`.
+set -euo pipefail
+
+state="${XDG_STATE_HOME:-$HOME/.local/state}/cockpit-ide/panes"
+
+die() { echo "ide-pane: $*" >&2; exit 2; }
+need_tmux() {
+  [[ -n ${TMUX:-} && -n ${TMUX_PANE:-} ]] \
+    || die "not inside tmux: run the command yourself, or ask the person to run it"
+}
+dir_of() { # id -> its state directory
+  [[ -n ${1:-} ]] || die "which one? (ide-pane list)"
+  [[ -d $state/$1 ]] || die "no pane $1 (ide-pane list)"
+  printf '%s/%s' "$state" "$1"
+}
+alive() { tmux display -p -t "$(cat "$1/pane")" '#{pane_id}' >/dev/null 2>&1; }
+
+# The log as plain text: no colours or cursor codes, and of a line redrawn
+# with \r (progress bars) only what was left on it.
+plain() {
+  awk '{
+    gsub(/\033\[[0-9;?]*[ -\/]*[@-~]/, ""); gsub(/\033\][^\007]*\007/, ""); gsub(/\033[()][A-Z0-9]/, "")
+    n = split($0, part, "\r"); line = part[n]; if (line == "" && n > 1) line = part[n - 1]
+    print line
+  }' "$1/log" 2>/dev/null
+}
+
+# The project tab's mark (the cockpit's state file, when the agent has one):
+# "!" while `ask` waits for the person, back to working after.
+mark() { # state
+  local f=${COCKPIT_STATE:-}
+  [[ -n $f && -f $f ]] && command -v jq >/dev/null 2>&1 || return 0
+  jq -c --arg s "$1" '.state = $s | .ts = (now * 1000 | floor)' "$f" > "$f.tmp.$$" 2>/dev/null \
+    && mv -f "$f.tmp.$$" "$f" || rm -f "$f.tmp.$$"
+}
+
+start() { # run|ask, options..., command
+  local mode=$1 name="" cwd=$PWD keep=0; shift
+  while (( $# )); do
+    case $1 in
+      --name) name=${2:?}; shift 2 ;;
+      --cwd) cwd=${2:?}; shift 2 ;;
+      --keep) keep=1; shift ;;
+      --) shift; break ;;
+      -*) die "unknown option $1" ;;
+      *) break ;;
+    esac
+  done
+  (( $# )) || die "no command given"
+  local cmd
+  if (( $# == 1 )); then cmd=$1; else printf -v cmd '%q ' "$@"; fi
+  need_tmux
+  cwd=$(cd "$cwd" && pwd) || die "no directory $cwd"
+  # sudo asks for a password in the pane: that needs the person, not a
+  # pane nobody is looking at.
+  if [[ $mode == run && $cmd =~ (^|[^[:alnum:]_-])sudo([^[:alnum:]_-]|$) ]]; then
+    mode=ask
+    echo "(uses sudo: opened as 'ask', so the person sees the password prompt)"
+  fi
+  # The program's name, past sudo, its flags and VAR=value settings.
+  [[ -n $name ]] || name=$(awk '{ for (i = 1; i <= NF; i++)
+    if ($i != "sudo" && $i !~ /^-/ && $i !~ /=/) { print $i; exit } }' <<<"$cmd" | sed 's|.*/||')
+
+  # Panes older than a week are forgotten.
+  mkdir -p "$state"
+  find "$state" -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -rf {} + 2>/dev/null || true
+
+  local id d
+  id="$(printf '%s' "${name:-cmd}" | tr -c 'A-Za-z0-9_-' '-' | cut -c1-20)-$(date +%H%M%S)"
+  [[ -e $state/$id ]] && id+="-$RANDOM"
+  d="$state/$id"; mkdir -p "$d"
+  printf '%s\n' "$cmd" > "$d/cmd"
+  printf '%s\n' "$cwd" > "$d/cwd"
+  printf '%s\n' "$name" > "$d/name"
+  printf '%s\n' "$mode" > "$d/mode"
+  (( keep )) && touch "$d/keep"
+  : > "$d/log"
+
+  # Full width under the editor and agent panes, so their pane numbers (which
+  # the ide's keys use) stay as they are; -d keeps the focus where it is.
+  local pane
+  pane=$(tmux split-window -d -f -v -l 30% -t "$TMUX_PANE" -c "$cwd" -P -F '#{pane_id}' \
+    "$(printf '%q' "$0") _exec $(printf '%q' "$d")")
+  printf '%s\n' "$pane" > "$d/pane"
+  tmux select-pane -t "$pane" -T "$name" 2>/dev/null || true
+
+  if [[ $mode == ask ]]; then
+    printf '%s\n' "${COCKPIT_STATE:-}" > "$d/cockpit"
+    mark blocked
+    tmux select-pane -t "$pane"
+    tmux display-message -d 10000 "Agent needs you in the pane below: $name  (prefix w jumps to its tab)" 2>/dev/null || true
+    echo "$id: waiting for the person in a pane (they see the prompt there)."
+    echo "Next: ide-pane wait $id   (repeat while it says still running: the person may be slow)"
+  else
+    echo "$id: started in a pane."
+    echo "Next: ide-pane wait $id   (or ide-pane tail $id; it keeps running either way)"
+  fi
+}
+
+# Inside the new pane: log what it shows, run the command, record the exit.
+exec_in_pane() { # state dir
+  local d=$1 rc=0
+  cd "$(cat "$d/cwd")"
+  tmux pipe-pane -t "$TMUX_PANE" "cat >> $(printf '%q' "$d/log")"
+  printf '\033[1;34m▶ %s\033[0m  \033[2m(%s)\033[0m\n' "$(cat "$d/cmd")" "$(cat "$d/cwd")"
+  [[ $(cat "$d/mode") == ask ]] && printf '\033[1;33m  The agent needs you here: answer the prompt below.\033[0m\n'
+  bash -c "$(cat "$d/cmd")" || rc=$?
+  printf '%s\n' "$rc" > "$d/rc"
+  [[ $(cat "$d/mode") == ask ]] && COCKPIT_STATE=$(cat "$d/cockpit") mark working
+  if (( rc == 0 )) && [[ ! -e $d/keep ]]; then
+    printf '\033[1;32m✔ done\033[0m\n'; sleep 1
+    tmux pipe-pane -t "$TMUX_PANE"
+    exit 0
+  fi
+  if (( rc == 0 )); then printf '\033[1;32m✔ done\033[0m'; else printf '\033[1;31m✘ exit %s\033[0m' "$rc"; fi
+  printf '  \033[2m(Enter closes this pane)\033[0m\n'
+  tmux pipe-pane -t "$TMUX_PANE"
+  read -r _ || true
+}
+
+wait_for() { # id [--timeout SEC]
+  local d timeout=100
+  d=$(dir_of "${1:-}"); shift
+  [[ ${1:-} == --timeout ]] && timeout=${2:?}
+  local end=$((SECONDS + timeout))
+  while [[ ! -e $d/rc ]] && alive "$d" && (( SECONDS < end )); do sleep 1; done
+  plain "$d" | tail -n 40
+  if [[ -e $d/rc ]]; then
+    local rc; rc=$(cat "$d/rc")
+    echo "── exit $rc"
+    return "$rc"
+  elif ! alive "$d"; then
+    echo "── the pane was closed before the command finished"
+    return 125
+  fi
+  echo "── still running after ${timeout}s: ide-pane wait $(basename "$d") again"
+  return 124
+}
+
+list() {
+  [[ -d $state ]] || { echo "no panes yet"; return 0; }
+  local d st
+  while IFS= read -r d; do
+    [[ -n $d ]] || continue
+    if [[ -e $d/rc ]]; then st="exit $(cat "$d/rc")"
+    elif alive "$d"; then st=running
+    else st=closed; fi
+    printf '%-28s %-9s %s\n' "$(basename "$d")" "$st" "$(head -c 80 "$d/cmd")"
+  done < <(ls -1dt "$state"/*/ 2>/dev/null | sed 's|/$||')
+}
+
+case ${1:-} in
+  run | ask) start "$@" ;;
+  wait) shift; wait_for "$@" ;;
+  tail) d=$(dir_of "${2:-}"); plain "$d" | tail -n "${3:-40}" ;;
+  list) list ;;
+  close)
+    d=$(dir_of "${2:-}")
+    alive "$d" && tmux kill-pane -t "$(cat "$d/pane")"
+    [[ -e $d/rc ]] || echo 130 > "$d/rc"
+    echo "closed $2" ;;
+  _exec) exec_in_pane "$2" ;;
+  -h | --help | help | "") sed -n '2,/^set -e/p' "$0" | sed '$d; s/^# \{0,1\}//' ;;
+  *) die "unknown command $1 (ide-pane help)" ;;
+esac

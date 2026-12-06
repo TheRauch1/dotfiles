@@ -125,7 +125,7 @@ stay in Homebrew.
 | Path               | Linked to          | What                                     |
 |--------------------|--------------------|------------------------------------------|
 | `nvim/`            | `~/.config/nvim`   | Neovim config ([cheat sheet](nvim/CHEATSHEET.md)) |
-| `bin/`             | `~/.local/bin/`    | `ide`, `dev`, `pd` |
+| `bin/`             | `~/.local/bin/`    | `ide`, `dev`, `pd`, `ide-pane` |
 | `shell/rc.sh`      | `~/.config/dotfiles/rc.sh` | PATH, editor, aliases, terminal fallback; sourced by your shell |
 | `flake.nix`, `nix/` | (home-manager)   | The home-manager module (configs only) and the agent configs; the tools come from the importer (the nixos flake) |
 | `ghostty/config`   | `~/.config/ghostty/config`   | Option key works as Alt; terminfo copied on ssh |
@@ -134,6 +134,7 @@ stay in Homebrew.
 | `git/gitconfig-personal` | `~/.gitconfig-personal` | Personal GitHub identity (`therauch1`, noreply email); your own `~/.gitconfig` includes it for TheRauch1 remotes |
 | `pi/extensions/cockpit.ts` | `~/.pi/agent/extensions/` | Tells Neovim what pi is doing |
 | `pi/extensions/command-gate.ts` | `~/.pi/agent/extensions/` | Bash rules for pi: read-only oc/kubectl run, other oc/kubectl and git push/reset/rebase/... ask first (test: `node tests/pi/test_command_gate.ts`) |
+| `skills/` | `~/.agents/skills/`, `~/.claude/skills/`, `~/.freehand/skills/` | Agent skills for every agent: `ide-panes` (run sudo, long and interactive commands in a pane you can see, with `ide-pane`) |
 
 ## Daily use
 
@@ -239,6 +240,14 @@ tabs, add [cockpit/hooks/claude-settings.json](cockpit/hooks/claude-settings.jso
 to `~/.claude/settings.json`, and for codex `notify = ["node",
 "~/.config/cockpit/hooks/agent-state.mjs", "waiting"]` to
 `~/.codex/config.toml` (codex only reports "done", so no ◐).
+
+Agents can open panes of their own with `ide-pane` (skill:
+[skills/ide-panes](skills/ide-panes/SKILL.md)), full width under the
+editor and the agent: for long builds and test runs you can watch
+(`ide-pane run`), and for anything that needs you, such as a sudo
+password or a login (`ide-pane ask`). An `ask` pane takes the focus and
+marks the tab `!` until you have answered. A pane that succeeds closes
+itself; a failed one stays until you press Enter.
 
 #### Projects that span several repos
 

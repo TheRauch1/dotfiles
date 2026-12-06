@@ -120,7 +120,13 @@ in
       ".pi/agent/extensions/cockpit.ts".source = live "pi/extensions/cockpit.ts";
       ".pi/agent/extensions/command-gate.ts".source = live "pi/extensions/command-gate.ts";
     } // lib.genAttrs (map (c: ".local/bin/${c}") commands)
-      (f: { source = live "bin/${baseNameOf f}"; });
+      (f: { source = live "bin/${baseNameOf f}"; })
+    # The agent skills, in each agent's own skills directory: ~/.agents/skills
+    # (pi, codex), ~/.claude/skills (Claude Code, opencode), ~/.freehand/skills.
+    // lib.concatMapAttrs (skill: _:
+      lib.genAttrs [ ".agents/skills/${skill}" ".claude/skills/${skill}" ".freehand/skills/${skill}" ]
+        (_: { source = live "skills/${skill}"; }))
+      (builtins.readDir "${self}/skills");
 
     home.activation.dotfilesCheckout = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       if [ ! -e ${lib.escapeShellArg cfg.checkout} ]; then
