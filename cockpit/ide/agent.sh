@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Right pane: the coding agent for one project ($IDE_AGENT: pi, claude or
-# codex; default pi), continuing its last conversation. It reports its state
-# to the file in $COCKPIT_STATE (pi: cockpit extension; claude/codex: the
-# hooks in ../hooks), which the tab bar shows as ◐ / ● / !.
+# Right pane: the coding agent for one project ($IDE_AGENT: pi, freehand,
+# claude or codex; default pi), continuing its last conversation. It reports
+# its state to the file in $COCKPIT_STATE (pi: cockpit extension; freehand:
+# its config.json hooks -> freehand-cockpit-state; claude/codex: the hooks in
+# ../hooks), which the tab bar shows as ◐ / ● / !.
 # When the agent exits, the pane becomes a normal shell.
 . "$(dirname "$0")/lib.sh"
 dir=$1
@@ -16,6 +17,12 @@ agent=${IDE_AGENT:-pi}
 last=$(json_field "$COCKPIT_STATE" session)
 case $agent in
   pi)     if [[ -n $last && -f $last ]]; then resume=(--session "$last"); else resume=(-c); fi ;;
+  # freehand keys sessions by directory and resumes by session ID, which the
+  # state hook records ($FREEHAND_HOME/sessions/<id>/session.json); fall back
+  # to -c (continue this directory's last session) when there is none yet.
+  freehand) if [[ -n $last && -f $last ]]; then
+              resume=(--resume "$(basename "$(dirname "$last")")")
+            else resume=(-c); fi ;;
   claude) resume=(-c) ;;
   codex)  resume=(resume --last) ;;
   *)      resume=() ;;

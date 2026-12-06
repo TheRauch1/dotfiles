@@ -11,14 +11,49 @@
 --     a question first.
 --   * ]a / [a walk the files the agent changed, SPC a r opens the live diff.
 --
--- State comes from pi's cockpit extension (../../../pi/extensions/cockpit.ts),
--- which writes a small JSON file. Without it (another agent CLI) the state is
--- guessed from terminal output and the changed files come from git status.
+-- State comes from the agent itself when it reports (pi's cockpit extension,
+-- ../../../pi/extensions/cockpit.ts; freehand's config.json hooks ->
+-- freehand-cockpit-state), which writes a small JSON file. Without it (claude,
+-- codex, anything else) the state is guessed from terminal output and the
+-- changed files come from git status.
 local util = require("config.util")
 local M = {}
 
 M.cmd = { "pi" }          -- vim.g.agent_cmd overrides
 M.resume_args = { "-c" }  -- added when starting: continue the project's last session
+
+-- The agents the drawer knows, like the ide's cockpit/ide/agent.sh: the first
+-- line of the project's .cockpit-agent picks one (workspace.sh writes it),
+-- pi otherwise. Each says how to continue the project's last conversation;
+-- session is the state file's .session (a transcript or session.json path).
+local agents = {
+  pi = {
+    cmd = { "pi" },
+    resume = function(session) return { "--session", session } end,
+  },
+  freehand = {
+    cmd = { "freehand" },
+    -- freehand resumes by session ID: the last path component of the
+    -- directory its session.json lives in.
+    resume = function(session)
+      local id = session:match("([^/]+)/session%.json$") or session:match("([^/]+)$")
+      return { "--resume", id }
+    end,
+  },
+  claude = { cmd = { "claude" }, resume = function() return { "-c" } end },
+  codex = { cmd = { "codex" }, resume = function() return { "resume", "--last" } end },
+}
+
+local function agent_for(root)
+  local f = root .. "/.cockpit-agent"
+  local ok, line = pcall(vim.fn.readfile, f)
+  if ok and line and line[1] and agents[line[1]:gsub("%s+$", "")] then
+    local name = line[1]:gsub("%s+$", "")
+    local a = agents[name]
+    return name, a.cmd, a.resume
+  end
+  return "pi", M.cmd, function() return M.resume_args end
+end
 M.narrow = 120            -- below this many columns the drawer is fullscreen
 M.quiet_ms = 1500         -- output-based guess: this long without output = waiting
 
@@ -226,7 +261,7 @@ local function win_config(a)
   local cfg = { relative = "editor", row = g.row, col = g.col, width = g.width, height = g.height,
     border = g.border, style = "minimal", zindex = 40 }
   if g.border ~= "none" then
-    cfg.title = (" π %s · Alt+a hide · Alt+z zoom "):format(short(a.root))
+    cfg.title = ((" %s %s · Alt+a hide · Alt+z zoom "):format(a.name or "π", short(a.root)))
     cfg.title_pos = "center"
   end
   return cfg
@@ -234,11 +269,13 @@ end
 
 local function start(a, opts)
   opts = opts or {}
-  local cmd = vim.deepcopy(vim.g.agent_cmd or M.cmd)
+  local name, base, resume_of = agent_for(a.root)
+  a.name = name
+  local cmd = vim.deepcopy(vim.g.agent_cmd or base)
   if type(cmd) == "string" then cmd = { cmd } end
   local session = opts.session or (not opts.fresh and a.resume_session) or nil
   if session and vim.fn.filereadable(session) == 1 then
-    vim.list_extend(cmd, { "--session", session })
+    vim.list_extend(cmd, vim.g.agent_cmd and (vim.g.agent_resume_args or M.resume_args) or resume_of(session))
   elseif not opts.fresh then
     vim.list_extend(cmd, vim.g.agent_resume_args or M.resume_args)
   end
