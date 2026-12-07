@@ -22,6 +22,11 @@
 set -euo pipefail
 
 state="${XDG_STATE_HOME:-$HOME/.local/state}/cockpit-ide/panes"
+# This script, for the pane to run. Run as a command the agents' sandbox
+# mediates, $0 is a file descriptor (/dev/fd/N) that means nothing in the
+# pane: then the installed one.
+self=$0
+case $self in /dev/fd/* | /proc/*) self=$HOME/.local/bin/ide-pane ;; esac
 
 die() { echo "ide-pane: $*" >&2; exit 2; }
 need_tmux() {
@@ -100,7 +105,7 @@ start() { # run|ask, options..., command
   # the ide's keys use) stay as they are; -d keeps the focus where it is.
   local pane
   pane=$(tmux split-window -d -f -v -l 30% -t "$TMUX_PANE" -c "$cwd" -P -F '#{pane_id}' \
-    "$(printf '%q' "$0") _exec $(printf '%q' "$d")")
+    "$(printf '%q' "$self") _exec $(printf '%q' "$d")")
   printf '%s\n' "$pane" > "$d/pane"
   tmux select-pane -t "$pane" -T "$name" 2>/dev/null || true
 
@@ -120,6 +125,21 @@ start() { # run|ask, options..., command
 # Inside the new pane: log what it shows, run the command, record the exit.
 exec_in_pane() { # state dir
   local d=$1 rc=0
+  # Asked for from inside the agents' sandbox (nono): the pane runs outside
+  # it, so it gets the tmux server's environment back instead of the
+  # sandbox's (its shim PATH, its proxy and CA, its markers).
+  if [[ -n ${NONO_CAP_FILE:-} || :$PATH: == *:/tmp/nono-* ]]; then
+    local v
+    for v in $(compgen -e); do
+      case $v in
+        NONO_* | AGENT_COMMAND_GATE | OPENCODE_CONFIG_CONTENT | NEXUS_BASE_URL | RUST_LOG | BROWSER | \
+          HTTP_PROXY | HTTPS_PROXY | NO_PROXY | ALL_PROXY | http_proxy | https_proxy | no_proxy | all_proxy | \
+          NODE_USE_ENV_PROXY | SSL_CERT_FILE | NODE_EXTRA_CA_CERTS | CURL_CA_BUNDLE | REQUESTS_CA_BUNDLE | \
+          AWS_CA_BUNDLE | GIT_SSL_CAINFO) unset "$v" ;;
+      esac
+    done
+    eval "$(tmux show-environment -g -s 2>/dev/null)"
+  fi
   cd "$(cat "$d/cwd")"
   tmux pipe-pane -t "$TMUX_PANE" "cat >> $(printf '%q' "$d/log")"
   printf '\033[1;34m▶ %s\033[0m  \033[2m(%s)\033[0m\n' "$(cat "$d/cmd")" "$(cat "$d/cwd")"
@@ -180,6 +200,6 @@ case ${1:-} in
     [[ -e $d/rc ]] || echo 130 > "$d/rc"
     echo "closed $2" ;;
   _exec) exec_in_pane "$2" ;;
-  -h | --help | help | "") sed -n '2,/^set -e/p' "$0" | sed '$d; s/^# \{0,1\}//' ;;
+  -h | --help | help | "") sed -n '2,/^set -e/p' "$self" | sed '$d; s/^# \{0,1\}//' ;;
   *) die "unknown command $1 (ide-pane help)" ;;
 esac

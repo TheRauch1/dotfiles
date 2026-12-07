@@ -158,6 +158,16 @@ in
       ".pi/agent/extensions/cockpit.ts".source = live "pi/extensions/cockpit.ts";
       ".pi/agent/extensions/command-gate.ts".source = live "pi/extensions/command-gate.ts";
     }
+    # Every agent's global instructions: a refusal or a "no" is final, never
+    # something to work around (agents/AGENTS.md).
+    // lib.genAttrs [
+      ".claude/CLAUDE.md"
+      ".pi/agent/AGENTS.md"
+      ".omp/agent/AGENTS.md"
+      ".codex/AGENTS.md"
+      ".config/opencode/AGENTS.md"
+      ".freehand/AGENTS.md"
+    ] (_: { source = live "agents/AGENTS.md"; })
     # The commands from the Nix store, not live like the rest: the agents'
     # sandbox (nono, with command policies) only executes files from
     # directories nothing can write to, and agents run ide-pane. Editing

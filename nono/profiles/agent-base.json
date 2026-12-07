@@ -1,7 +1,7 @@
 {
   "meta": {
     "name": "agent-base",
-    "description": "What every coding agent needs on these machines: the Nix system, the cockpit, the dev tools and an allowlisted network. Extended by agent-<name> (with agent-site)."
+    "description": "What every coding agent needs on these machines: the Nix system, the cockpit, the dev tools and an allowlisted network. Extended by agent-<name> (with agent-site). Unix sockets are default-deny, so the agent can't reach the tmux server (its panes run outside the sandbox) except through ide-pane, a mediated command with the tmux socket (agent-run sets AGENT_TMUX_SOCKET): list/wait/tail/close run, run and ask ask you first."
   },
   "extends": "default",
   "groups": {
@@ -35,10 +35,186 @@
     "allow": [
       "$HOME/.local/state/cockpit-ide",
       "$HOME/.local/state/nvim/cockpit"
+    ],
+    "unix_socket": [
+      "/nix/var/nix/daemon-socket/socket"
     ]
   },
+  "linux": {
+    "af_unix_mediation": "pathname"
+  },
+  "command_policies": {
+    "credentials": {
+      "tmux": {
+        "type": "local-socket",
+        "path": "$AGENT_TMUX_SOCKET",
+        "mode": "connect"
+      },
+      "podman": {
+        "type": "local-socket",
+        "path": "$XDG_RUNTIME_DIR/podman/podman.sock",
+        "mode": "connect"
+      }
+    },
+    "approval_backends": {
+      "prompt": {
+        "type": "terminal",
+        "timeout_secs": 300
+      }
+    },
+    "approval_defaults": {
+      "backend": "prompt"
+    },
+    "commands": {
+      "box": {
+        "can_use": [
+          "podman"
+        ],
+        "from": {
+          "session": {
+            "sandbox": {
+              "fs_read": [
+                ".",
+                "/nix/store",
+                "/etc/static",
+                "/etc/ssl",
+                "/run/current-system/sw",
+                "/etc/profiles/per-user",
+                "$HOME/.local/state/agent-box"
+              ],
+              "exec_paths": [
+                "/nix/store"
+              ],
+              "environment": {
+                "allow_vars": [
+                  "HOME",
+                  "PATH",
+                  "USER",
+                  "LOGNAME",
+                  "LANG",
+                  "LC_*",
+                  "TERM",
+                  "XDG_RUNTIME_DIR",
+                  "AGENT_BOX_IMAGE"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "ide-pane": {
+        "from": {
+          "session": {
+            "sandbox": {
+              "fs_read": [
+                "/nix/store",
+                "/etc/static",
+                "/run/current-system/sw",
+                "/etc/profiles/per-user"
+              ],
+              "fs_write": [
+                "$HOME/.local/state/cockpit-ide",
+                "$HOME/.local/state/nvim/cockpit"
+              ],
+              "exec_paths": [
+                "/nix/store"
+              ],
+              "use_credentials": [
+                "tmux"
+              ],
+              "environment": {
+                "allow_vars": [
+                  "HOME",
+                  "PATH",
+                  "USER",
+                  "LOGNAME",
+                  "LANG",
+                  "LC_*",
+                  "TERM",
+                  "TMUX",
+                  "TMUX_PANE",
+                  "COCKPIT_STATE"
+                ]
+              }
+            },
+            "invocation_policy": {
+              "default": "approve",
+              "allow": [
+                {
+                  "argv": {
+                    "prefix": [
+                      "wait"
+                    ]
+                  }
+                },
+                {
+                  "argv": {
+                    "prefix": [
+                      "tail"
+                    ]
+                  }
+                },
+                {
+                  "argv": {
+                    "prefix": [
+                      "list"
+                    ]
+                  }
+                },
+                {
+                  "argv": {
+                    "prefix": [
+                      "close"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "podman": {
+        "from": {
+          "session": "deny",
+          "box": {
+            "fs_read": [
+              ".",
+              "/nix/store",
+              "/etc/static",
+              "/etc/ssl",
+              "/run/current-system/sw",
+              "/etc/profiles/per-user",
+              "/proc",
+              "$HOME/.local/state/agent-box"
+            ],
+            "exec_paths": [
+              "/nix/store"
+            ],
+            "use_credentials": [
+              "podman"
+            ],
+            "environment": {
+              "allow_vars": [
+                "HOME",
+                "PATH",
+                "USER",
+                "LOGNAME",
+                "LANG",
+                "LC_*",
+                "TERM",
+                "XDG_RUNTIME_DIR",
+                "CONTAINER_HOST"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
   "network": {
-    "open_port": [4000],
+    "open_port": [
+      4000
+    ],
     "allow_domain": [
       "github.com",
       "*.github.com",

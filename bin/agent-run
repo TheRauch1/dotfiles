@@ -46,6 +46,21 @@ if [[ -f .cockpit-workspace ]]; then
   done
 fi
 
+# The projects box (bin/box) may mount: the ones an agent was started in, by
+# you. Outside the sandbox and in a directory the agent can't write.
+roots=${XDG_STATE_HOME:-$HOME/.local/state}/agent-box/roots
+mkdir -p "${roots%/*}"
+[[ -s ${roots%/*}/auth.json ]] || echo '{}' > "${roots%/*}/auth.json"
+for ((i = 1; i < ${#grants[@]}; i += 2)); do
+  root=$(cd "${grants[i]}" && pwd -P)
+  grep -qxF -- "$root" "$roots" 2>/dev/null || printf '%s\n' "$root" >> "$roots"
+done
+
+# The tmux server's socket, for ide-pane only: the profile denies the agent
+# every Unix socket, and the panes ide-pane opens run outside the sandbox, so
+# ide-pane is a mediated command that asks you before it starts one.
+[[ -n ${TMUX:-} ]] && export AGENT_TMUX_SOCKET=${TMUX%%,*}
+
 # The agents' own sandboxes off: nono is the boundary (a sandbox in a
 # sandbox breaks theirs: bubblewrap needs user namespaces nono doesn't grant).
 case $agent in

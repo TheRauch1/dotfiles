@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# box: a throwaway-friendly container per project, for agents (and you):
+# install and run whatever a task needs without cluttering the machine.
+#
+#   box <command...>      run it in this project's container (started if needed),
+#                         in the same directory; e.g. box python3 x.py, box npm test
+#   box sh '<line>'       a shell line (pipes, &&): box sh 'pip install x && python y.py'
+#   box ls                this machine's boxes
+#   box stop | rm         stop / remove this project's box (rm: installs are gone)
+#   box prune             remove every box (the cache volume stays)
+#
+# One long-running container per project directory, from $AGENT_BOX_IMAGE
+# (default: the devcontainers universal image: python, node, go, java, ...),
+# with only the project mounted at its own path, as root in the box, which
+# rootless podman maps to you (files stay yours; no re-owned copy of the
+# image, as keep-id would make), the host's CA bundle and the service's proxy.
+# pip/npm/uv caches live in one volume shared by every box. Temporary files
+# belong in the container's /tmp, never in the project.
+#
+# In the agents' sandbox (nono) this is the one way to podman: a mediated
+# command with the podman socket. It mounts only directories under a project
+# root agent-run recorded (~/.local/state/agent-box/roots, which the agent
+# can't write), never $HOME or / themselves. The container's network is the
+# podman service's (the proxy), not the sandbox's allowlist.
+set -euo pipefail
+
+# This script (for its help): under nono $0 is a file descriptor.
+self=$0
+case $self in /dev/fd/* | /proc/*) self=$HOME/.local/bin/box ;; esac
+
+image=${AGENT_BOX_IMAGE:-mcr.microsoft.com/devcontainers/universal:latest}
+roots_file=${XDG_STATE_HOME:-$HOME/.local/state}/agent-box/roots
+# An empty registry login (agent-run writes it): the sandbox hides ~/.docker,
+# and public images need none.
+authfile=${roots_file%/*}/auth.json
+cache=agent-box-cache
+home_in=/root # root in the box is you on the host (rootless podman)
+
+die() { echo "box: $*" >&2; exit 2; }
+
+# The podman service, also from inside the sandbox (no rootless podman there).
+export CONTAINER_HOST=${CONTAINER_HOST:-unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock}
+pm() { podman --remote "$@"; }
+
+dir=$(pwd -P)
+name="box-$(basename "$dir" | tr -c 'a-zA-Z0-9_.-' '-' | cut -c1-30)-$(printf '%s' "$dir" | sha256sum | cut -c1-8)"
+
+allowed() { # dir under a recorded project root, not $HOME or / itself
+  local root
+  [[ $dir != *:* && $dir != "$HOME" && $dir != / ]] || return 1
+  [[ -r $roots_file ]] || return 1
+  while IFS= read -r root; do
+    [[ -n $root && $root != "$HOME" && $root != / ]] || continue
+    [[ $dir == "$root" || $dir == "$root"/* ]] && return 0
+  done < "$roots_file"
+  return 1
+}
+
+ensure() {
+  local state
+  state=$(pm container inspect -f '{{.State.Status}}' "$name" 2>/dev/null) || state=
+  case $state in
+    running) return ;;
+    "") ;;
+    *) pm start "$name" >/dev/null; return ;;
+  esac
+  allowed || die "won't mount $dir: not under a project an agent was started in (agent-run records them)"
+  if ! pm image exists "$image"; then
+    echo "box: pulling $image (once; large)..." >&2
+    pm pull -q --authfile "$authfile" "$image" >/dev/null
+  fi
+  local ca
+  ca=$(readlink -f /etc/ssl/certs/ca-certificates.crt)
+  pm run -d --authfile "$authfile" --name "$name" --label agent-box=1 --label "agent-box.dir=$dir" \
+    --init \
+    -v "$dir:$dir" -w "$dir" \
+    -v "$cache:$home_in/.cache:U" \
+    -v "$ca:/etc/ssl/agent-box-ca.pem:ro" \
+    -e HOME="$home_in" \
+    -e SSL_CERT_FILE=/etc/ssl/agent-box-ca.pem -e REQUESTS_CA_BUNDLE=/etc/ssl/agent-box-ca.pem \
+    -e NODE_EXTRA_CA_CERTS=/etc/ssl/agent-box-ca.pem -e CURL_CA_BUNDLE=/etc/ssl/agent-box-ca.pem \
+    -e PIP_CERT=/etc/ssl/agent-box-ca.pem -e UV_NATIVE_TLS=1 -e PIP_ROOT_USER_ACTION=ignore \
+    -e npm_config_cache="$home_in/.cache/npm" \
+    "$image" sleep infinity >/dev/null
+}
+
+case ${1:-} in
+  "" | -h | --help | help) sed -n '2,/^set -e/p' "$self" 2>/dev/null | sed '$d; s/^# \{0,1\}//' || true ;;
+  ls) pm ps -a --filter label=agent-box=1 --format '{{.Names}}\t{{.Status}}\t{{index .Labels "agent-box.dir"}}' ;;
+  stop) pm stop -t 2 "$name" >/dev/null 2>&1 && echo "box: stopped $name" || echo "box: $name not running" ;;
+  rm) pm rm -f "$name" >/dev/null 2>&1 && echo "box: removed $name" || echo "box: no $name" ;;
+  prune) pm ps -aq --filter label=agent-box=1 | xargs -r podman --remote rm -f >/dev/null; echo "box: removed every box" ;;
+  sh) shift; [[ $# -eq 1 ]] || die "usage: box sh '<shell line>'"
+      ensure; exec podman --remote exec -i -w "$dir" "$name" bash -lc "$1" ;;
+  *) ensure; exec podman --remote exec -i -w "$dir" "$name" "$@" ;;
+esac

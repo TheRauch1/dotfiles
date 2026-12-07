@@ -125,7 +125,7 @@ stay in Homebrew.
 | Path               | Linked to          | What                                     |
 |--------------------|--------------------|------------------------------------------|
 | `nvim/`            | `~/.config/nvim`   | Neovim config ([cheat sheet](nvim/CHEATSHEET.md)) |
-| `bin/`             | `~/.local/bin/` (from the Nix store: edits take a switch) | `ide`, `dev`, `pd`, `ide-pane`, `agent-run` |
+| `bin/`             | `~/.local/bin/` (from the Nix store: edits take a switch) | `ide`, `dev`, `pd`, `ide-pane`, `agent-run`, `box` (a scratch container per project, for agents: `box python3 x.py`) |
 | `nono/profiles/`   | `~/.config/nono/profiles/` | The agents' sandbox ([below](#the-agents-sandbox-nono)) |
 | `shell/rc.sh`      | `~/.config/dotfiles/rc.sh` | PATH, editor, aliases, terminal fallback; sourced by your shell |
 | `flake.nix`, `nix/` | (home-manager)   | The home-manager module (configs only) and the agent configs; the tools come from the importer (the nixos flake) |
@@ -265,7 +265,11 @@ stay outside. Inside, an agent has:
 - the network on an allowlist (`network.allow_domain` in
   [nono/profiles/agent-base.json](nono/profiles/agent-base.json); add a domain
   there, it applies at the next start) plus the agentgateway on port 4000;
-- no `~/.ssh`, `~/.kube`, `~/.docker`, shell history or keyrings.
+- no `~/.ssh`, `~/.kube`, `~/.docker`, shell history or keyrings;
+- no Unix sockets but the Nix daemon's: not the tmux server, whose panes run
+  outside the sandbox. `ide-pane` is the one way there, a command nono
+  mediates with the tmux socket (`agent-run` passes `AGENT_TMUX_SOCKET`):
+  `list`, `wait`, `tail`, `close` run, `run` and `ask` ask you first.
 
 Each `nono/profiles/agent-<name>.json` extends `agent-base` and
 `agent-site`, the machine's additions (`dotfiles.nono.siteProfile`; empty by
@@ -284,6 +288,12 @@ opencode's permissions (rendered by the nixos flake) apply it; inside, a
 site profile's command policies do, for every agent (nono's question in the
 agent's pane: `Grant access? [y/N]`), and pi and opencode stand down so
 nothing asks twice.
+
+[agents/AGENTS.md](agents/AGENTS.md) is every agent's global instructions
+(`~/.claude/CLAUDE.md`, `~/.pi/agent/AGENTS.md`, `~/.omp/agent/AGENTS.md`,
+`~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`,
+`~/.freehand/AGENTS.md`): a refusal or a "no" is the person's decision, so
+stop and say what you wanted, never try it another way.
 
 `NONO_SANDBOX=0` starts an agent without the sandbox; `nono why --path <p>`
 explains a denial. sudo, logins and containers go through `ide-pane`.
