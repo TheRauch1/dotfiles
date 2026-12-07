@@ -27,7 +27,7 @@
       "$HOME/.config/dotfiles.d",
       "$HOME/.config/cockpit",
       "$HOME/.config/nono/profiles",
-      "$HOME/dev/dotfiles"
+      "$HOME/dev"
     ],
     "read_file": [
       "$HOME/.gitconfig-personal"

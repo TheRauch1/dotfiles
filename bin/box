@@ -72,7 +72,7 @@ ensure() {
   local ca
   ca=$(readlink -f /etc/ssl/certs/ca-certificates.crt)
   pm run -d --authfile "$authfile" --name "$name" --label agent-box=1 --label "agent-box.dir=$dir" \
-    --init \
+    --init --user 0:0 \
     -v "$dir:$dir" -w "$dir" \
     -v "$cache:$home_in/.cache:U" \
     -v "$ca:/etc/ssl/agent-box-ca.pem:ro" \
