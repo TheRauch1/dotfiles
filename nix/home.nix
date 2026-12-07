@@ -59,6 +59,18 @@ in
       installs the package
     '';
 
+    nono.siteProfile = lib.mkOption {
+      type = lib.types.path;
+      default = live "nono/agent-site.json";
+      defaultText = lib.literalExpression ''"<checkout>/nono/agent-site.json" (adds nothing)'';
+      description = ''
+        This machine's nono profile agent-site, which every agent profile
+        (nono/profiles/agent-<name>.json) extends after agent-base: an
+        upstream proxy, more domains, command policies that broker the
+        credentials of CLIs. The default adds nothing.
+      '';
+    };
+
     claudeCode.enable = lib.mkEnableOption ''
       kept for the importers: the nixos flake installs Claude Code from
       nixpkgs when this is set; elsewhere its own self-updating installer
@@ -79,7 +91,13 @@ in
       "nvim".source = live "nvim";
       "cockpit".source = live "cockpit";
       "dotfiles/rc.sh".source = live "shell/rc.sh";
-    } // lib.optionalAttrs cfg.ghostty.enable {
+      # The agents' sandbox profiles (bin/agent-run), one link per file so the
+      # host's agent-site sits next to them. Live: a new domain in
+      # agent-base.json applies at the next agent start.
+      "nono/profiles/agent-site.json".source = cfg.nono.siteProfile;
+    } // lib.mapAttrs' (f: _: lib.nameValuePair "nono/profiles/${f}" { source = live "nono/profiles/${f}"; })
+      (builtins.readDir "${self}/nono/profiles")
+    // lib.optionalAttrs cfg.ghostty.enable {
       "ghostty/config".source = live "ghostty/config";
     } // lib.optionalAttrs cfg.foot.enable {
       "foot/foot.ini".source = live "foot/foot.ini";
@@ -119,8 +137,13 @@ in
       ".gitconfig-personal".source = live "git/gitconfig-personal";
       ".pi/agent/extensions/cockpit.ts".source = live "pi/extensions/cockpit.ts";
       ".pi/agent/extensions/command-gate.ts".source = live "pi/extensions/command-gate.ts";
-    } // lib.genAttrs (map (c: ".local/bin/${c}") commands)
-      (f: { source = live "bin/${baseNameOf f}"; })
+    }
+    # The commands from the Nix store, not live like the rest: the agents'
+    # sandbox (nono, with command policies) only executes files from
+    # directories nothing can write to, and agents run ide-pane. Editing
+    # bin/ therefore takes a switch to apply.
+    // lib.genAttrs (map (c: ".local/bin/${c}") commands)
+      (f: { source = "${self}/bin/${baseNameOf f}"; })
     # The agent skills, in each agent's own skills directory: ~/.agents/skills
     # (pi, codex), ~/.claude/skills (Claude Code, opencode), ~/.freehand/skills.
     // lib.concatMapAttrs (skill: _:

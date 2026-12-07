@@ -1,0 +1,5 @@
+{
+  "meta": { "name": "agent-pi", "description": "pi: its state under ~/.pi (models, sessions, extensions)." },
+  "extends": ["agent-base", "agent-site"],
+  "filesystem": { "allow": ["$HOME/.pi"] }
+}

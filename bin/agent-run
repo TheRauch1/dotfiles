@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# agent-run <agent> [args...]: start a coding agent inside the nono sandbox,
+# with the profile ~/.config/nono/profiles/agent-<agent>.json (../nono/).
+# The cockpit's agent pane (cockpit/ide/agent.sh) and Neovim's agent drawer
+# start every agent through this; nvim and the cockpit stay outside.
+#
+# The agent gets read+write on the project: the current directory, and in a
+# cockpit workspace (~/ws/<name>, workspace.sh) the repos its links point to.
+# Everything else is the profile's (nix store, cockpit state, the agent's own
+# state, the network allowlist, and a host's agent-site additions such as
+# credential-brokered CLIs).
+#
+#   NONO_SANDBOX=0 agent-run claude    # without the sandbox (escape hatch)
+#   AGENT_RUN_ARGS="--read ~/notes"    # extra nono flags for one start
+#
+# Host hooks: every ~/.config/dotfiles.d/*/agent-env.sh is sourced here,
+# outside the sandbox, before nono starts. That is where a host's secrets go
+# into nono's own environment (its credential routes read them, the agent's
+# environment does not get them: the agent-site profile denies them).
+set -euo pipefail
+
+agent=${1:?usage: agent-run <agent> [args...]}
+shift
+
+if [[ ${NONO_SANDBOX:-1} == 0 ]] || ! command -v nono >/dev/null 2>&1; then
+  [[ ${NONO_SANDBOX:-1} == 0 ]] || echo "agent-run: nono not on PATH; starting $agent unsandboxed" >&2
+  exec "$agent" "$@"
+fi
+
+for hook in "${XDG_CONFIG_HOME:-$HOME/.config}"/dotfiles.d/*/agent-env.sh; do
+  # shellcheck disable=SC1090
+  [[ -f $hook ]] && . "$hook"
+done
+
+profile=agent-$agent
+if [[ ! -e ${XDG_CONFIG_HOME:-$HOME/.config}/nono/profiles/$profile.json ]]; then
+  echo "agent-run: no nono profile $profile; add nono/profiles/$profile.json to the dotfiles" >&2
+  exit 1
+fi
+
+# The project: the working directory, and the targets of a workspace's links.
+grants=(--allow "$PWD")
+if [[ -f .cockpit-workspace ]]; then
+  for link in ./*; do
+    [[ -L $link && -d $link ]] && grants+=(--allow "$(cd "$link" && pwd -P)")
+  done
+fi
+
+# The agents' own sandboxes off: nono is the boundary (a sandbox in a
+# sandbox breaks theirs: bubblewrap needs user namespaces nono doesn't grant).
+case $agent in
+  codex) set -- --sandbox danger-full-access "$@" ;;
+esac
+
+# shellcheck disable=SC2086 # AGENT_RUN_ARGS is split on purpose
+exec nono run --silent --profile "$profile" "${grants[@]}" ${AGENT_RUN_ARGS:-} -- "$agent" "$@"

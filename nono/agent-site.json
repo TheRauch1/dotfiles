@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "name": "agent-site",
+    "description": "This machine's additions to every agent profile: none. A host replaces it (dotfiles.nono.siteProfile), e.g. with an upstream proxy, its own domains and command policies."
+  }
+}

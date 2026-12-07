@@ -1,0 +1,9 @@
+{
+  "meta": { "name": "agent-claude", "description": "Claude Code: its state, settings and login." },
+  "extends": ["agent-base", "agent-site"],
+  "groups": { "include": ["claude_code_linux", "claude_cache_linux"] },
+  "filesystem": {
+    "allow": ["$HOME/.claude", "$HOME/.local/share/claude", "$HOME/.local/state/claude"],
+    "allow_file": ["$HOME/.claude.json"]
+  }
+}

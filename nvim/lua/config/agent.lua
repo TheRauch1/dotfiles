@@ -279,6 +279,12 @@ local function start(a, opts)
   elseif not opts.fresh then
     vim.list_extend(cmd, vim.g.agent_resume_args or M.resume_args)
   end
+  -- The known agents run in the nono sandbox, like the cockpit's agent pane
+  -- (../../../bin/agent-run); Neovim itself stays outside. An explicit
+  -- vim.g.agent_cmd runs as given; vim.g.agent_sandbox = false turns it off.
+  if not vim.g.agent_cmd and vim.g.agent_sandbox ~= false and vim.fn.executable("agent-run") == 1 then
+    table.insert(cmd, 1, "agent-run")
+  end
   a.resume_session = nil
   a.buf = vim.api.nvim_create_buf(false, true)
   vim.b[a.buf].agent_root = a.root

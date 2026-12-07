@@ -4,6 +4,9 @@
 # its state to the file in $COCKPIT_STATE (pi: cockpit extension; freehand:
 # its config.json hooks -> freehand-cockpit-state; claude/codex: the hooks in
 # ../hooks), which the tab bar shows as ◐ / ● / !.
+# The agent runs in the nono sandbox (../../bin/agent-run, profiles in
+# ../../nono/): this pane, not the cockpit or nvim. NONO_SANDBOX=0 starts it
+# without.
 # When the agent exits, the pane becomes a normal shell.
 . "$(dirname "$0")/lib.sh"
 dir=$1
@@ -29,10 +32,10 @@ case $agent in
 esac
 
 started=$SECONDS
-"$agent" "${resume[@]}"
+agent-run "$agent" "${resume[@]}"
 # Nothing to continue yet (first start): start fresh.
-if (( SECONDS - started < 3 )) && (( ${#resume[@]} )); then "$agent"; fi
+if (( SECONDS - started < 3 )) && (( ${#resume[@]} )); then agent-run "$agent"; fi
 printf '{"state":"idle","files":[]}' > "$COCKPIT_STATE"
 echo
-echo "$agent exited. This is a normal shell now; run $agent again any time."
+echo "$agent exited. This is a normal shell now; run agent-run $agent again any time."
 exec "${SHELL:-bash}"

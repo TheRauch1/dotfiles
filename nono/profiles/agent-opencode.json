@@ -1,0 +1,11 @@
+{
+  "meta": { "name": "agent-opencode", "description": "opencode: config, data, state and cache directories." },
+  "extends": ["agent-base", "agent-site"],
+  "filesystem": {
+    "allow": [
+      "$HOME/.config/opencode",
+      "$HOME/.local/share/opencode",
+      "$HOME/.local/state/opencode"
+    ]
+  }
+}

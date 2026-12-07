@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "name": "agent-base",
+    "description": "What every coding agent needs on these machines: the Nix system, the cockpit, the dev tools and an allowlisted network. Extended by agent-<name> (with agent-site)."
+  },
+  "extends": "default",
+  "groups": {
+    "include": [
+      "nix_runtime",
+      "git_config",
+      "mise_manager",
+      "node_runtime",
+      "python_runtime",
+      "user_caches_linux",
+      "linux_sysfs_read",
+      "linux_temp_read"
+    ]
+  },
+  "filesystem": {
+    "read": [
+      "/run/current-system/sw",
+      "/run/wrappers/bin",
+      "/etc/static",
+      "/etc/profiles/per-user",
+      "$HOME/.agents/skills",
+      "$HOME/.config/dotfiles",
+      "$HOME/.config/dotfiles.d",
+      "$HOME/.config/cockpit",
+      "$HOME/.config/nono/profiles",
+      "$HOME/dev/dotfiles"
+    ],
+    "read_file": [
+      "$HOME/.gitconfig-personal"
+    ],
+    "allow": [
+      "$HOME/.local/state/cockpit-ide",
+      "$HOME/.local/state/nvim/cockpit"
+    ]
+  },
+  "network": {
+    "open_port": [4000],
+    "allow_domain": [
+      "github.com",
+      "*.github.com",
+      "*.githubusercontent.com",
+      "huggingface.co",
+      "*.huggingface.co",
+      "*.hf.co",
+      "pypi.org",
+      "files.pythonhosted.org",
+      "registry.npmjs.org",
+      "crates.io",
+      "static.crates.io",
+      "index.crates.io",
+      "proxy.golang.org",
+      "sum.golang.org",
+      "cache.nixos.org",
+      "*.anthropic.com",
+      "claude.ai",
+      "*.claude.ai",
+      "*.openai.com",
+      "chatgpt.com",
+      "models.dev",
+      "opencode.ai",
+      "mcp.context7.com"
+    ]
+  }
+}

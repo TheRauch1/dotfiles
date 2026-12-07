@@ -1,0 +1,5 @@
+{
+  "meta": { "name": "agent-omp", "description": "oh-my-pi: its state under ~/.omp." },
+  "extends": ["agent-base", "agent-site"],
+  "filesystem": { "allow": ["$HOME/.omp"] }
+}

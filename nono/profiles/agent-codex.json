@@ -1,0 +1,5 @@
+{
+  "meta": { "name": "agent-codex", "description": "codex: its state under ~/.codex. agent-run turns codex's own sandbox off (nono is the boundary)." },
+  "extends": ["agent-base", "agent-site"],
+  "filesystem": { "allow": ["$HOME/.codex"] }
+}

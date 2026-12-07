@@ -12,7 +12,7 @@ person watches it live and can type into it. You get its output and exit
 code back, and your own tool call doesn't hang on the command.
 
 First check that you are in tmux: `[ -n "$TMUX" ] && echo yes`. If you
-aren't (in a container such as `freehand-run`, over plain SSH, or in CI),
+aren't (over plain SSH, or in CI),
 `ide-pane` exits with status 2. Then run the command yourself, or ask the
 person to run it if it needs them.
 

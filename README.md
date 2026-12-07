@@ -125,7 +125,8 @@ stay in Homebrew.
 | Path               | Linked to          | What                                     |
 |--------------------|--------------------|------------------------------------------|
 | `nvim/`            | `~/.config/nvim`   | Neovim config ([cheat sheet](nvim/CHEATSHEET.md)) |
-| `bin/`             | `~/.local/bin/`    | `ide`, `dev`, `pd`, `ide-pane` |
+| `bin/`             | `~/.local/bin/` (from the Nix store: edits take a switch) | `ide`, `dev`, `pd`, `ide-pane`, `agent-run` |
+| `nono/profiles/`   | `~/.config/nono/profiles/` | The agents' sandbox ([below](#the-agents-sandbox-nono)) |
 | `shell/rc.sh`      | `~/.config/dotfiles/rc.sh` | PATH, editor, aliases, terminal fallback; sourced by your shell |
 | `flake.nix`, `nix/` | (home-manager)   | The home-manager module (configs only) and the agent configs; the tools come from the importer (the nixos flake) |
 | `ghostty/config`   | `~/.config/ghostty/config`   | Option key works as Alt; terminfo copied on ssh |
@@ -248,6 +249,34 @@ editor and the agent: for long builds and test runs you can watch
 password or a login (`ide-pane ask`). An `ask` pane takes the focus and
 marks the tab `!` until you have answered. A pane that succeeds closes
 itself; a failed one stays until you press Enter.
+
+#### The agents' sandbox (nono)
+
+Every agent (pi, claude, codex, opencode, omp, freehand) runs inside
+[nono](https://github.com/nolabs-ai/nono): Landlock, a filtering proxy and
+a command broker. The cockpit's agent pane and Neovim's agent drawer start
+them with `agent-run <agent>`; Neovim, tmux and the panes `ide-pane` opens
+stay outside. Inside, an agent has:
+
+- read and write on the project (in a workspace: the repos it links to),
+  its own state (`~/.claude`, `~/.pi`, ...), the cockpit state and `~/.cache`;
+- read on the Nix system, the dev tools (mise, node, uv) and the skills;
+- the network on an allowlist (`network.allow_domain` in
+  [nono/profiles/agent-base.json](nono/profiles/agent-base.json); add a domain
+  there, it applies at the next start) plus the agentgateway on port 4000;
+- no `~/.ssh`, `~/.kube`, `~/.docker`, shell history or keyrings.
+
+Each `nono/profiles/agent-<name>.json` extends `agent-base` and
+`agent-site`, the machine's additions (`dotfiles.nono.siteProfile`; empty by
+default). A host puts its proxy, domains and **command policies** there: a CLI
+then runs in a sandbox of its own with the credentials the agent doesn't get,
+e.g. git's ssh with the ssh-agent socket, jira with a phantom token that
+nono's proxy swaps for the real one (nixos-work's `home/nono-site.nix`).
+`~/.config/dotfiles.d/*/agent-env.sh` is sourced by `agent-run`, outside the
+sandbox, to hand nono those secrets.
+
+`NONO_SANDBOX=0` starts an agent without the sandbox; `nono why --path <p>`
+explains a denial. sudo, logins and containers go through `ide-pane`.
 
 #### Projects that span several repos
 

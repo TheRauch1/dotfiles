@@ -1,0 +1,5 @@
+{
+  "meta": { "name": "agent-freehand", "description": "freehand: its home ($FREEHAND_HOME, ~/.freehand). Replaces the podman container of freehand-run." },
+  "extends": ["agent-base", "agent-site"],
+  "filesystem": { "allow": ["$HOME/.freehand"] }
+}
