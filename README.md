@@ -344,3 +344,4 @@ Nix and Dockerfile highlighting does not use treesitter (that needs a C
 toolchain): `after/syntax/` and `lua/config/highlights.lua` fill in the groups
 `syntax/nix.vim` and `syntax/dockerfile.vim` leave unlinked. The colour
 coverage is asserted in `tests/nvim/test_highlights.lua`.
+
