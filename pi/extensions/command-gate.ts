@@ -1,111 +1,85 @@
 /**
- * Command gate: bash rules for pi, written like omp's `bash.patterns`.
+ * Command gate: pi's side of the agents' command rules.
  *
- * - oc and kubectl: read-only subcommands run; anything else asks first.
- * - git: read-only and local commands (add, commit, stash, ...) run;
- *   anything that rewrites history, drops work or touches the remote asks.
- * - Everything else runs.
+ * The rules are agents/command-rules.json (format and semantics there), as
+ * home-manager writes them with the machine's additions to
+ * ~/.config/agents/command-rules.json (or $AGENT_COMMAND_RULES). Per command
+ * a default and argument lists: allow at the start of the arguments, ask and
+ * deny anywhere in them; the strictest match wins.
  *
- * Rules work like omp's: ordered `*`-glob patterns, the first match wins.
  * Pi checks every simple command of a compound line (`a && b | c`, `$(...)`,
- * `bash -c '...'`) on its own; the strictest result applies. With no UI
- * (print/json/rpc mode) a command that would ask is blocked instead.
+ * `bash -c '...'`) on its own, wherever the command appears in it (after
+ * `sudo`, `VAR=x`, as /path/to/cmd; only at the start can `allow` apply); the
+ * strictest result applies. With no UI (print/json/rpc mode) a command that
+ * would ask is blocked instead.
  *
  * Pi runs nested calls (codemode scripts, ctx.executeTool) through the same
  * tool_call handlers, so this covers them too. It is a guard rail, not a
  * sandbox: a determined command (variables, scripts on disk) gets past it.
+ * A rules file that is missing or doesn't parse blocks every command, so a
+ * broken policy never loosens anything.
  *
- * Overlays (~/.config/dotfiles.d/<name>/, see README "Overlays") can add
- * rules in `pi/command-gate.json`: {"rules": [{"match": "kubectl*",
- * "approval": "deny"}]}. They are checked before the rules here, overlays
- * sorted by name. An overlay file that cannot be read blocks every command,
- * so a broken policy never loosens anything.
+ * Off when AGENT_COMMAND_GATE=nono: the agent runs in nono (the dotfiles'
+ * agent-run) and the machine's agent-site profile asks for the same commands
+ * in nono's command policies, past shell tricks pi's gate can't see.
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
-export type Approval = "allow" | "prompt" | "deny";
-export type Rule = { match: string; approval: Approval };
+export type Approval = "allow" | "ask" | "deny";
+export type CommandRules = { default?: Approval; allow?: string[][]; ask?: string[][]; deny?: string[][] };
+export type Rules = Record<string, CommandRules>;
+export type Verdict = { approval: Approval; command: string; rule: string };
 
-const allow = (match: string): Rule => ({ match, approval: "allow" });
-const prompt = (match: string): Rule => ({ match, approval: "prompt" });
-const deny = (match: string): Rule => ({ match, approval: "deny" });
-// `git <sub>` and `git -C dir <sub>` (or any other global flag) alike.
-const gitPrompt = (sub: string): Rule[] => [prompt(`*git ${sub}*`), prompt(`*git -* ${sub}*`)];
+const APPROVALS: Approval[] = ["allow", "ask", "deny"];
+const rank: Record<Approval, number> = { allow: 0, ask: 1, deny: 2 };
 
-export const RULES: Rule[] = [
-  // git: read-only
-  ...[
-    "status", "log", "show", "diff", "ls-files", "ls-tree", "ls-remote", "describe",
-    "blame", "shortlog", "rev-parse", "rev-list", "merge-base",
-  ].map((sub) => allow(`git ${sub}*`)),
-  // git: local, recoverable
-  allow("git add*"),
-  ...gitPrompt("commit --amend"),
-  allow("git commit*"),
-  ...gitPrompt("stash pop"),
-  ...gitPrompt("stash drop"),
-  ...gitPrompt("stash clear"),
-  allow("git stash*"),
-  allow("git worktree list*"),
-  allow("git worktree add*"),
-  allow("git submodule status*"),
-  allow("git submodule init*"),
-  allow("git submodule update*"),
-  allow("git notes list*"),
-  allow("git notes show*"),
+export const RULES_FILE = join(homedir(), ".config", "agents", "command-rules.json");
 
-  // oc: read-only subcommands run, every other oc command asks
-  ...[
-    "version", "whoami", "get", "describe", "explain", "api-resources", "api-versions",
-    "project", "status", "logs",
-  ].map((sub) => allow(`oc ${sub}*`)),
-  prompt("oc *"),
-  prompt("* oc *"),
-  prompt("*/oc *"),
-
-  // kubectl: like oc
-  ...[
-    "version", "get", "describe", "explain", "api-resources", "api-versions", "logs", "top",
-    "cluster-info", "config current-context", "config get-contexts",
-  ].map((sub) => allow(`kubectl ${sub}*`)),
-  prompt("kubectl*"),
-  prompt("* kubectl*"),
-  prompt("*/kubectl*"),
-
-  // git: remote, history rewriting, losing work
-  ...[
-    "push", "reset", "rebase", "checkout", "restore", "clean", "rm",
-    "branch -D", "branch --delete --force", "tag -d", "tag --delete",
-    "remote rm", "remote remove", "filter-branch", "filter-repo",
-    "reflog expire", "reflog delete", "gc --prune",
-  ].flatMap(gitPrompt),
-
-  allow("*"),
-];
-
-const normalize = (s: string) => s.trim().replace(/\s+/g, " ");
-
-const globCache = new Map<string, RegExp>();
-function glob(pattern: string): RegExp {
-  let re = globCache.get(pattern);
-  if (!re) {
-    const body = normalize(pattern)
-      .split("*")
-      .map((part) => part.replace(/[\\^$+?.()|[\]{}]/g, "\\$&"))
-      .join(".*");
-    re = new RegExp(`^${body}$`);
-    globCache.set(pattern, re);
+/** The rules from `file`. Throws on a missing or malformed file. */
+export function loadRules(file = process.env.AGENT_COMMAND_RULES || RULES_FILE): Rules {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(file, "utf8"));
+  } catch (err) {
+    throw new Error(`${file}: ${(err as Error).message}`);
   }
-  return re;
+  const commands = (parsed as { commands?: unknown })?.commands;
+  if (!commands || typeof commands !== "object") throw new Error(`${file}: expected {"commands": {...}}`);
+  const seqs = (v: unknown) => v === undefined || (Array.isArray(v) && v.every((s) => Array.isArray(s) && s.length > 0 && s.every((w) => typeof w === "string")));
+  for (const [name, r] of Object.entries(commands as Record<string, CommandRules>)) {
+    const ok = r && typeof r === "object" && (r.default === undefined || APPROVALS.includes(r.default)) && seqs(r.allow) && seqs(r.ask) && seqs(r.deny);
+    if (!ok) throw new Error(`${file}: bad rules for ${name} (default allow|ask|deny; allow/ask/deny: lists of argument lists)`);
+  }
+  return commands as Rules;
 }
 
-/** First rule that matches one simple command; allow when none does. */
-export function ruleFor(simple: string, rules: Rule[] = RULES): Rule {
-  const text = normalize(simple);
-  return rules.find((r) => glob(r.match).test(text)) ?? allow("*");
+const startsWith = (args: string[], seq: string[]) => seq.every((w, i) => args[i] === w);
+const contains = (args: string[], seq: string[]) => args.some((_, i) => startsWith(args.slice(i), seq));
+
+/** The verdict for one simple command (its words). */
+export function judge(words: string[], rules: Rules): Verdict {
+  const command = words.join(" ");
+  let worst: Verdict = { approval: "allow", command, rule: "no rule" };
+  words.forEach((word, i) => {
+    const name = word.split("/").pop() ?? "";
+    const r = Object.hasOwn(rules, name) ? rules[name] : undefined;
+    if (!r) return;
+    const args = words.slice(i + 1);
+    const hit = (list: string[][] | undefined, match: typeof contains) => list?.find((seq) => match(args, seq));
+    let v: Verdict;
+    const deny = hit(r.deny, contains);
+    const ask = deny ? undefined : hit(r.ask, contains);
+    const allow = deny || ask || i !== 0 ? undefined : hit(r.allow, startsWith);
+    if (deny) v = { approval: "deny", command, rule: `${name}: deny [${deny.join(" ")}]` };
+    else if (ask) v = { approval: "ask", command, rule: `${name}: ask [${ask.join(" ")}]` };
+    else if (allow) v = { approval: "allow", command, rule: `${name}: allow [${allow.join(" ")}]` };
+    else v = { approval: r.default ?? "allow", command, rule: `${name}: default` };
+    if (rank[v.approval] > rank[worst.approval]) worst = v;
+  });
+  return worst;
 }
 
 /**
@@ -203,51 +177,24 @@ export function simpleCommands(line: string, depth = 0): string[][] {
   return [...out, ...nested];
 }
 
-const rank: Record<Approval, number> = { allow: 0, prompt: 1, deny: 2 };
-
-/** The strictest rule over every simple command in `line`. */
-export function decide(line: string, rules: Rule[] = RULES): { approval: Approval; command: string; rule: Rule } {
-  let worst = { approval: "allow" as Approval, command: line, rule: allow("*") };
+/** The strictest verdict over every simple command in `line`. */
+export function decide(line: string, rules: Rules): Verdict {
+  let worst: Verdict = { approval: "allow", command: line, rule: "no rule" };
   for (const words of simpleCommands(line)) {
-    const command = words.join(" ");
-    const rule = ruleFor(command, rules);
-    if (rank[rule.approval] > rank[worst.approval]) worst = { approval: rule.approval, command, rule };
+    const v = judge(words, rules);
+    if (rank[v.approval] > rank[worst.approval]) worst = v;
   }
   return worst;
 }
 
-const APPROVALS: Approval[] = ["allow", "prompt", "deny"];
-
-/** Rules from every `<overlay>/pi/command-gate.json`, overlays sorted by name. Throws on a bad file. */
-export function overlayRules(dir = process.env.DOTFILES_D || join(homedir(), ".config", "dotfiles.d")): Rule[] {
-  if (!existsSync(dir)) return [];
-  const rules: Rule[] = [];
-  for (const name of readdirSync(dir).sort()) {
-    const file = join(dir, name, "pi", "command-gate.json");
-    if (!existsSync(file)) continue;
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(readFileSync(file, "utf8"));
-    } catch (err) {
-      throw new Error(`${file}: ${(err as Error).message}`);
-    }
-    const list = (parsed as { rules?: unknown })?.rules;
-    if (!Array.isArray(list)) throw new Error(`${file}: expected {"rules": [...]}`);
-    for (const r of list) {
-      if (typeof r?.match !== "string" || !normalize(r.match) || !APPROVALS.includes(r.approval)) {
-        throw new Error(`${file}: bad rule ${JSON.stringify(r)} (needs match and approval allow|prompt|deny)`);
-      }
-      rules.push({ match: r.match, approval: r.approval });
-    }
-  }
-  return rules;
-}
-
 export default function (pi: ExtensionAPI) {
-  let rules = RULES;
+  // In nono with command policies (a machine's agent-site profile sets this),
+  // nono itself asks for these commands; a second prompt here would repeat it.
+  if (process.env.AGENT_COMMAND_GATE === "nono") return;
+  let rules: Rules = {};
   let broken: string | undefined;
   try {
-    rules = [...overlayRules(), ...RULES];
+    rules = loadRules();
   } catch (err) {
     broken = (err as Error).message;
   }
@@ -260,19 +207,19 @@ export default function (pi: ExtensionAPI) {
     if (event.toolName !== "bash") return undefined;
     const line = (event.input as { command?: unknown }).command;
     if (typeof line !== "string" || !line.trim()) return undefined;
-    if (broken) return { block: true, reason: `Command gate overlay is broken, fix it and /reload: ${broken}` };
+    if (broken) return { block: true, reason: `The command rules are broken, fix them and /reload: ${broken}` };
 
     const { approval, command, rule } = decide(line, rules);
     if (approval === "allow") return undefined;
     if (approval === "deny") {
-      return { block: true, reason: `Blocked by command gate (${rule.match}): ${command}` };
+      return { block: true, reason: `Blocked by the command rules (${rule}): ${command}` };
     }
     if (!ctx.hasUI) {
-      return { block: true, reason: `Needs approval, and there is no UI to ask (${rule.match}): ${command}` };
+      return { block: true, reason: `Needs approval, and there is no UI to ask (${rule}): ${command}` };
     }
     const ok = await ctx.ui.confirm(
       "Run this command?",
-      [line, "", `Asks because of: ${command}`, `Rule: ${rule.match}`].join("\n"),
+      [line, "", `Asks because of: ${command}`, `Rule: ${rule}`].join("\n"),
     );
     if (!ok) return { block: true, reason: `Not approved by the user: ${command}` };
     return undefined;

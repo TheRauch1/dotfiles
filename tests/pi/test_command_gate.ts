@@ -1,21 +1,26 @@
 // Run: node tests/pi/test_command_gate.ts   (Node 23.6+ runs TypeScript directly)
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+// The pi gate against this repo's agents/command-rules.json.
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { decide, overlayRules, RULES, type Approval } from "../../pi/extensions/command-gate.ts";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { decide, loadRules, type Approval, type Rules } from "../../pi/extensions/command-gate.ts";
+
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const RULES = loadRules(join(repo, "agents", "command-rules.json"));
 
 const cases: [string, Approval][] = [
   // kubectl (gated like oc here; overlays can deny it, see below)
   ["kubectl get pods", "allow"],
   ["kubectl logs -f deploy/x | grep err", "allow"],
   ["kubectl config current-context", "allow"],
-  ["kubectl delete ns x", "prompt"],
-  ["KUBECONFIG=x kubectl get pods", "prompt"],
-  ["/usr/local/bin/kubectl delete ns x", "prompt"],
-  ["cd /tmp && kubectl apply -f x.yaml", "prompt"],
-  ["bash -c 'kubectl scale deploy/x --replicas=0'", "prompt"],
-  ["echo $(kubectl exec x -- cat /etc/passwd)", "prompt"],
-  ["git status; kubectl edit cm x", "prompt"],
+  ["kubectl delete ns x", "ask"],
+  ["KUBECONFIG=x kubectl get pods", "ask"],
+  ["/usr/local/bin/kubectl delete ns x", "ask"],
+  ["cd /tmp && kubectl apply -f x.yaml", "ask"],
+  ["bash -c 'kubectl scale deploy/x --replicas=0'", "ask"],
+  ["echo $(kubectl exec x -- cat /etc/passwd)", "ask"],
+  ["git status; kubectl edit cm x", "ask"],
 
   // oc
   ["oc get pods", "allow"],
@@ -24,13 +29,13 @@ const cases: [string, Approval][] = [
   ["oc logs -f pod/x --tail=50", "allow"],
   ["oc whoami", "allow"],
   ["oc project my-ns", "allow"],
-  ["oc delete pod x", "prompt"],
-  ["oc apply -f x.yaml", "prompt"],
-  ["oc rsh pod/x", "prompt"],
-  ["oc -n foo get pods", "prompt"],
-  ["oc get pods && oc delete pod x", "prompt"],
-  ["sudo oc adm drain node1", "prompt"],
-  ["sh -c \"oc scale --replicas=0 deploy/x\"", "prompt"],
+  ["oc delete pod x", "ask"],
+  ["oc apply -f x.yaml", "ask"],
+  ["oc rsh pod/x", "ask"],
+  ["oc -n foo get pods", "ask"],
+  ["oc get pods && oc delete pod x", "ask"],
+  ["sudo oc adm drain node1", "ask"],
+  ["sh -c \"oc scale --replicas=0 deploy/x\"", "ask"],
   ["ocrmypdf in.pdf out.pdf", "allow"],
 
   // git: allowed
@@ -46,23 +51,23 @@ const cases: [string, Approval][] = [
   ["git fetch origin", "allow"],
 
   // git: asks
-  ["git push", "prompt"],
-  ["git push --force origin main", "prompt"],
-  ["git -C repo push", "prompt"],
-  ["git commit --amend --no-edit", "prompt"],
-  ["git reset --hard HEAD~1", "prompt"],
-  ["git rebase -i main", "prompt"],
-  ["git checkout -- file", "prompt"],
-  ["git restore .", "prompt"],
-  ["git clean -fdx", "prompt"],
-  ["git rm file", "prompt"],
-  ["git stash pop", "prompt"],
-  ["git stash drop", "prompt"],
-  ["git branch -D feature", "prompt"],
-  ["git tag -d v1", "prompt"],
-  ["git status && git push", "prompt"],
-  ["git commit -m \"$(git push)\"", "prompt"],
-  ["eval 'git reset --hard'", "prompt"],
+  ["git push", "ask"],
+  ["git push --force origin main", "ask"],
+  ["git -C repo push", "ask"],
+  ["git commit --amend --no-edit", "ask"],
+  ["git reset --hard HEAD~1", "ask"],
+  ["git rebase -i main", "ask"],
+  ["git checkout -- file", "ask"],
+  ["git restore .", "ask"],
+  ["git clean -fdx", "ask"],
+  ["git rm file", "ask"],
+  ["git stash pop", "ask"],
+  ["git stash drop", "ask"],
+  ["git branch -D feature", "ask"],
+  ["git tag -d v1", "ask"],
+  ["git status && git push", "ask"],
+  ["git commit -m \"$(git push)\"", "ask"],
+  ["eval 'git reset --hard'", "ask"],
 
   // other
   ["ls -la", "allow"],
@@ -78,42 +83,48 @@ function check(name: string, ok: boolean, detail = "") {
     console.log(`FAIL  ${name}${detail ? `\n      ${detail}` : ""}`);
   }
 }
-function run(list: [string, Approval][], rules = RULES) {
+function run(list: [string, Approval][], rules: Rules = RULES) {
   for (const [cmd, want] of list) {
     const got = decide(cmd, rules);
-    check(cmd, got.approval === want, `want ${want}, got ${got.approval} (${got.rule.match} on "${got.command}")`);
+    check(cmd, got.approval === want, `want ${want}, got ${got.approval} (${got.rule} on "${got.command}")`);
   }
 }
 run(cases);
 
-// Overlays: rules from <dir>/<name>/pi/command-gate.json come first.
-const dir = mkdtempSync(join(tmpdir(), "command-gate-"));
-check("no overlays", overlayRules(join(dir, "missing")).length === 0);
-mkdirSync(join(dir, "work", "pi"), { recursive: true });
-writeFileSync(
-  join(dir, "work", "pi", "command-gate.json"),
-  JSON.stringify({ rules: [{ match: "kubectl*", approval: "deny" }, { match: "* kubectl*", approval: "deny" }] }),
-);
-const withOverlay = [...overlayRules(dir), ...RULES];
+// A machine's entry replaces this repo's for that command (home.nix merges
+// them so): kubectl denied, docker push asks, the rest unchanged.
 run(
   [
     ["kubectl get pods", "deny"],
     ["cd x && kubectl delete ns y", "deny"],
+    ["docker push registry/x:tag", "ask"],
+    ["docker image push registry/x:tag", "ask"],
+    ["docker build -t x .", "allow"],
     ["oc get pods", "allow"],
-    ["oc delete pod x", "prompt"],
-    ["git push", "prompt"],
+    ["oc delete pod x", "ask"],
+    ["git push", "ask"],
   ],
-  withOverlay,
+  { ...RULES, kubectl: { default: "deny" }, docker: { default: "allow", ask: [["push"], ["image", "push"]] } },
 );
-mkdirSync(join(dir, "broken", "pi"), { recursive: true });
-writeFileSync(join(dir, "broken", "pi", "command-gate.json"), '{"rules": [{"match": "x", "approval": "maybe"}]}');
-let threw = false;
-try {
-  overlayRules(dir);
-} catch {
-  threw = true;
-}
-check("bad overlay rule throws", threw);
+
+// The loader: a missing or malformed file throws (the gate then blocks all).
+const dir = mkdtempSync(join(tmpdir(), "command-rules-"));
+const throws = (name: string, content?: string) => {
+  const file = join(dir, name);
+  if (content !== undefined) writeFileSync(file, content);
+  let threw = false;
+  try {
+    loadRules(file);
+  } catch {
+    threw = true;
+  }
+  check(`${name} throws`, threw);
+};
+throws("missing.json");
+throws("not-json.json", "{");
+throws("no-commands.json", '{"rules": []}');
+throws("bad-default.json", '{"commands": {"x": {"default": "maybe"}}}');
+throws("bad-list.json", '{"commands": {"x": {"ask": ["push"]}}}');
 
 console.log(`${total - failed}/${total} passed`);
 process.exit(failed ? 1 : 0);

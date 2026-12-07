@@ -59,6 +59,19 @@ in
       installs the package
     '';
 
+    agents.commandRules = lib.mkOption {
+      type = lib.types.attrsOf lib.types.attrs;
+      default = { };
+      description = ''
+        The agents' command rules, per command (format and semantics:
+        agents/command-rules.json): this repo's, and a machine's own on top.
+        A command set here replaces this repo's entry for it whole (e.g.
+        kubectl = { default = "deny"; }). Written to
+        ~/.config/agents/command-rules.json for pi's command gate; the
+        opencode and nono renderers read the option.
+      '';
+    };
+
     nono.siteProfile = lib.mkOption {
       type = lib.types.path;
       default = live "nono/agent-site.json";
@@ -79,6 +92,11 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # This repo's rules at default priority: a machine's entry for a command
+    # replaces it.
+    dotfiles.agents.commandRules = lib.mapAttrs (_: lib.mkDefault)
+      (lib.importJSON "${self}/agents/command-rules.json").commands;
+
     programs.bash.enable = lib.mkIf ownShell true;
     programs.bash.initExtra = ''
       [ -f ~/.config/dotfiles/rc.sh ] && . ~/.config/dotfiles/rc.sh
@@ -95,6 +113,8 @@ in
       # host's agent-site sits next to them. Live: a new domain in
       # agent-base.json applies at the next agent start.
       "nono/profiles/agent-site.json".source = cfg.nono.siteProfile;
+      # From the store, not live: a machine's rules are merged in.
+      "agents/command-rules.json".text = builtins.toJSON { commands = cfg.agents.commandRules; };
     } // lib.mapAttrs' (f: _: lib.nameValuePair "nono/profiles/${f}" { source = live "nono/profiles/${f}"; })
       (builtins.readDir "${self}/nono/profiles")
     // lib.optionalAttrs cfg.ghostty.enable {

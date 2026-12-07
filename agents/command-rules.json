@@ -1,0 +1,46 @@
+{
+  "//": [
+    "Which shell commands an agent may run, asks about first, or never runs:",
+    "one list for every agent. home-manager writes it, with a machine's",
+    "additions (dotfiles.agents.commandRules), to ~/.config/agents/command-rules.json;",
+    "pi's command gate and opencode's permissions are rendered from it, and in",
+    "the sandbox nono's command policies (a site profile's, e.g. the work VM's).",
+    "",
+    "Per command: `default` (allow | ask | deny) for what no list matches, then",
+    "`allow`, `ask`, `deny`: argument sequences. allow matches at the start of",
+    "the arguments (`oc get ...`, not `oc -n x get ...`); ask and deny match",
+    "anywhere in them (`git -C dir reset` too). The strictest match wins:",
+    "deny, then ask, then allow, then default. Commands not listed run."
+  ],
+  "commands": {
+    "git": {
+      "default": "allow",
+      "ask": [
+        ["push"],
+        ["reset"], ["rebase"], ["checkout"], ["restore"], ["clean"], ["rm"],
+        ["commit", "--amend"],
+        ["stash", "pop"], ["stash", "drop"], ["stash", "clear"],
+        ["branch", "-D"], ["branch", "--delete", "--force"],
+        ["tag", "-d"], ["tag", "--delete"],
+        ["remote", "rm"], ["remote", "remove"],
+        ["filter-branch"], ["filter-repo"],
+        ["reflog", "expire"], ["reflog", "delete"], ["gc", "--prune"]
+      ]
+    },
+    "oc": {
+      "default": "ask",
+      "allow": [
+        ["version"], ["whoami"], ["get"], ["describe"], ["explain"], ["api-resources"],
+        ["api-versions"], ["project"], ["projects"], ["status"], ["logs"]
+      ],
+      "deny": [["config"], ["-t"], ["--show-token"], ["--show-token=true"]]
+    },
+    "kubectl": {
+      "default": "ask",
+      "allow": [
+        ["version"], ["get"], ["describe"], ["explain"], ["api-resources"], ["api-versions"],
+        ["logs"], ["top"], ["cluster-info"], ["config", "current-context"], ["config", "get-contexts"]
+      ]
+    }
+  }
+}

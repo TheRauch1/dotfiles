@@ -134,7 +134,8 @@ stay in Homebrew.
 | `cockpit/`         | `~/.config/cockpit`          | `dev` and `ide` sessions, agent hooks ([below](#cockpit-one-ssh-session-all-projects-and-agents)) |
 | `git/gitconfig-personal` | `~/.gitconfig-personal` | Personal GitHub identity (`therauch1`, noreply email); your own `~/.gitconfig` includes it for TheRauch1 remotes |
 | `pi/extensions/cockpit.ts` | `~/.pi/agent/extensions/` | Tells Neovim what pi is doing |
-| `pi/extensions/command-gate.ts` | `~/.pi/agent/extensions/` | Bash rules for pi: read-only oc/kubectl run, other oc/kubectl and git push/reset/rebase/... ask first (test: `node tests/pi/test_command_gate.ts`) |
+| `agents/command-rules.json` | `~/.config/agents/command-rules.json` (store, with the machine's `dotfiles.agents.commandRules`) | The agents' command rules, one list for all: git push/reset/rebase/... ask, oc/kubectl read verbs run, the rest of oc/kubectl asks. Applied by pi's gate, by opencode (the nixos flake renders its permissions) and, in the sandbox, by nono (a site profile's command policies) |
+| `pi/extensions/command-gate.ts` | `~/.pi/agent/extensions/` | pi's side of the command rules; off in nono when the site profile asks instead (`AGENT_COMMAND_GATE=nono`) (test: `node tests/pi/test_command_gate.ts`) |
 | `skills/` | `~/.agents/skills/`, `~/.claude/skills/`, `~/.freehand/skills/` | Agent skills for every agent: `ide-panes` (run sudo, long and interactive commands in a pane you can see, with `ide-pane`) |
 
 ## Daily use
@@ -275,6 +276,15 @@ nono's proxy swaps for the real one (nixos-work's `home/nono-site.nix`).
 `~/.config/dotfiles.d/*/agent-env.sh` is sourced by `agent-run`, outside the
 sandbox, to hand nono those secrets.
 
+Which commands an agent may run, asks about or never runs is one list:
+[agents/command-rules.json](agents/command-rules.json), with a machine's
+entries on top (`dotfiles.agents.commandRules`; an entry replaces this
+repo's for that command). Outside the sandbox pi's command gate and
+opencode's permissions (rendered by the nixos flake) apply it; inside, a
+site profile's command policies do, for every agent (nono's question in the
+agent's pane: `Grant access? [y/N]`), and pi and opencode stand down so
+nothing asks twice.
+
 `NONO_SANDBOX=0` starts an agent without the sandbox; `nono why --path <p>`
 explains a denial. sudo, logins and containers go through `ide-pane`.
 
@@ -310,7 +320,6 @@ is optional:
 | `nvim/lua/overlay/<mod>.lua`  | Neovim    | `<overlay>/nvim` joins the runtimepath after lazy.nvim has started, then every `overlay/*.lua` is required (overlays and modules sorted by name) once the keymaps are set. A module that fails is reported with one error message and startup continues. |
 | `shell.sh`                    | bash, zsh | `shell/rc.sh` sources every `dotfiles.d/*/shell.sh` at its end. |
 | `CHEATSHEET.md`               | Neovim    | Appended to `SPC ?` (cheat sheet). |
-| `pi/command-gate.json`        | pi        | `{"rules": [{"match": "kubectl*", "approval": "deny"}]}`: `*`-glob rules (`allow`, `prompt`, `deny`) checked before the pi command gate's own; first match wins. A file that does not parse blocks every bash command until fixed and `/reload`ed. |
 | `setup.sh`                    | you       | Run by hand, if the overlay ships one: e.g. links itself into `dotfiles.d`, installs, logs in. Safe to re-run. |
 
 Overlays only add, never edit files here. Removing the `dotfiles.d/<name>` link removes the overlay.
