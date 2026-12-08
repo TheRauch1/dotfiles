@@ -23,6 +23,21 @@ fi
 # the shell files (dotfiles.shell = "rc-line"; written by nix/home.nix).
 [ -f ~/.config/dotfiles/hm.sh ] && . ~/.config/dotfiles/hm.sh
 
+# zoxide, if the importer installed it: `z <part of a path>` jumps to a
+# directory you have been in, `zi` picks one with fzf. (Projects in the
+# cockpits: prefix p / SPC p p.)
+if command -v zoxide >/dev/null 2>&1; then
+  case $- in
+    *i*)
+      if [ -n "${ZSH_VERSION-}" ]; then
+        eval "$(zoxide init zsh)"
+      elif [ -n "${BASH_VERSION-}" ]; then
+        eval "$(zoxide init bash)"
+      fi
+      ;;
+  esac
+fi
+
 # Overlays (~/.config/dotfiles.d/<name>/shell.sh), see README "Overlays".
 for f in $(find -L "${DOTFILES_D:-$HOME/.config/dotfiles.d}" -mindepth 2 -maxdepth 2 -name shell.sh 2>/dev/null | sort); do
   . "$f"

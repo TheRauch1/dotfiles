@@ -153,6 +153,7 @@ starts waiting (`vim.g.agent_autopeek = true` opens it instead).
 |-----------------------|--------------------------|
 | `SPC w v` / `SPC w s` | split right / below      |
 | `SPC w h/j/k/l`       | go to window left/down/up/right |
+| `Ctrl-h/j/k/l`        | the same, and on to the tmux pane past the edge (in `ide`) |
 | `SPC w w`             | next window              |
 | `SPC w d`             | close window             |
 | `SPC w m`             | maximize / restore       |

@@ -17,13 +17,23 @@
 # outside the sandbox, before nono starts. That is where a host's secrets go
 # into nono's own environment (its credential routes read them, the agent's
 # environment does not get them: the agent-site profile denies them).
+#
+# A machine with a sandbox of its own instead of nono sets
+# dotfiles.agents.runner (e.g. the work VM's devcontainer launcher): every
+# agent is handed to it as `<runner> <agent> [args...]`, and nothing below
+# applies.
 set -euo pipefail
 
 agent=${1:?usage: agent-run <agent> [args...]}
 shift
 
-if [[ ${NONO_SANDBOX:-1} == 0 ]] || ! command -v nono >/dev/null 2>&1; then
-  [[ ${NONO_SANDBOX:-1} == 0 ]] || echo "agent-run: nono not on PATH; starting $agent unsandboxed" >&2
+[[ ${NONO_SANDBOX:-1} == 0 ]] && exec "$agent" "$@"
+
+runner=${XDG_CONFIG_HOME:-$HOME/.config}/agents/runner
+[[ -x $runner ]] && exec "$runner" "$agent" "$@"
+
+if ! command -v nono >/dev/null 2>&1; then
+  echo "agent-run: nono not on PATH; starting $agent unsandboxed" >&2
   exec "$agent" "$@"
 fi
 

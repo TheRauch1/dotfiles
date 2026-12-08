@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# osc52-test [text]: put text on your local clipboard with OSC 52, the way
+# Neovim's yanks get there (nvim/lua/config/clipboard.lua), then paste it
+# anywhere on your own machine to check the chain: Neovim / this shell ->
+# tmux -> SSH -> your terminal (Windows Terminal, Ghostty, Blink).
+set -euo pipefail
+
+text=${1:-"osc52 works: $(date +%H:%M:%S)"}
+seq=$(printf '\033]52;c;%s\a' "$(printf '%s' "$text" | base64 | tr -d '\n')")
+# Inside tmux the sequence goes to tmux, which (set-clipboard on) passes it
+# to the terminal it is attached to, like any program's.
+printf '%s' "$seq"
+printf 'Sent "%s" to the clipboard. Paste it on your own machine.\n' "$text"
+if [[ -n ${TMUX:-} ]]; then
+  printf 'tmux set-clipboard: %s (must be on)\n' "$(tmux show -gv set-clipboard)"
+fi
+printf 'Nothing pasted? The terminal must allow OSC 52 writes (Windows Terminal and Ghostty do by default).\n'

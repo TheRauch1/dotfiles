@@ -14,6 +14,8 @@
     Alt+a               hop between editor and agent
     Alt+z               zoom the current pane (again: back)
     prefix + / - / =    agent wider / narrower / back to 25%
+    Ctrl+h/j/k/l        to the pane / Neovim window left, down, up, right
+    prefix Ctrl+h/j/k/l the key itself (e.g. Ctrl+l to clear a shell)
     prefix g / Alt+g    lazygit for this file's repo (q closes)
     prefix t            a normal shell in a popup (exit closes)
 
@@ -25,5 +27,3 @@
                         or an update); every project comes back
     ide                 reattach / after a reboot: reopen all projects
                         and continue each agent's last conversation
-
-  (press any key)

@@ -72,6 +72,19 @@ in
       '';
     };
 
+    agents.runner = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      example = lib.literalExpression ''lib.getExe pkgs.my-agent-container'';
+      description = ''
+        A sandbox of this machine's own for the agents, instead of nono:
+        bin/agent-run (the cockpit's agent pane, Neovim's agent drawer)
+        hands every agent to it as `<runner> <agent> [args...]`. Linked to
+        ~/.config/agents/runner; the nono profiles are then not linked. null
+        (the default) runs the agents in nono.
+      '';
+    };
+
     nono.siteProfile = lib.mkOption {
       type = lib.types.path;
       default = live "nono/agent-site.json";
@@ -109,14 +122,17 @@ in
       "nvim".source = live "nvim";
       "cockpit".source = live "cockpit";
       "dotfiles/rc.sh".source = live "shell/rc.sh";
+      # From the store, not live: a machine's rules are merged in.
+      "agents/command-rules.json".text = builtins.toJSON { commands = cfg.agents.commandRules; };
+    } // (if cfg.agents.runner != null then {
+      "agents/runner".source = cfg.agents.runner;
+    } else {
       # The agents' sandbox profiles (bin/agent-run), one link per file so the
       # host's agent-site sits next to them. Live: a new domain in
       # agent-base.json applies at the next agent start.
       "nono/profiles/agent-site.json".source = cfg.nono.siteProfile;
-      # From the store, not live: a machine's rules are merged in.
-      "agents/command-rules.json".text = builtins.toJSON { commands = cfg.agents.commandRules; };
     } // lib.mapAttrs' (f: _: lib.nameValuePair "nono/profiles/${f}" { source = live "nono/profiles/${f}"; })
-      (builtins.readDir "${self}/nono/profiles")
+      (builtins.readDir "${self}/nono/profiles"))
     // lib.optionalAttrs cfg.ghostty.enable {
       "ghostty/config".source = live "ghostty/config";
     } // lib.optionalAttrs cfg.foot.enable {

@@ -125,7 +125,7 @@ stay in Homebrew.
 | Path               | Linked to          | What                                     |
 |--------------------|--------------------|------------------------------------------|
 | `nvim/`            | `~/.config/nvim`   | Neovim config ([cheat sheet](nvim/CHEATSHEET.md)) |
-| `bin/`             | `~/.local/bin/` (from the Nix store: edits take a switch) | `ide`, `dev`, `pd`, `ide-pane`, `agent-run`, `box` (a scratch container per project, for agents: `box python3 x.py`) |
+| `bin/`             | `~/.local/bin/` (from the Nix store: edits take a switch) | `ide`, `dev`, `pd`, `ide-pane`, `agent-run`, `box` (a scratch container per project, for agents: `box python3 x.py`), `osc52-test` (does copying reach your terminal's clipboard?) |
 | `nono/profiles/`   | `~/.config/nono/profiles/` | The agents' sandbox ([below](#the-agents-sandbox-nono)) |
 | `shell/rc.sh`      | `~/.config/dotfiles/rc.sh` | PATH, editor, aliases, terminal fallback; sourced by your shell |
 | `flake.nix`, `nix/` | (home-manager)   | The home-manager module (configs only) and the agent configs; the tools come from the importer (the nixos flake) |
@@ -145,6 +145,7 @@ stay in Homebrew.
 | `dev`     | All projects + their agents in one Neovim that survives SSH drops and restarts (see Cockpit) |
 | `ide`     | The same with tmux in charge: a tab per project, agent pane on the right (see Cockpit) |
 | `pd`      | In a git repo: live-updating diff (same as `SPC g d` in Neovim) |
+| `z <dir>` / `zi` | zoxide: jump to a directory you have been in (by part of its name) / pick one |
 
 In Neovim press `SPC` for a menu of everything and `SPC ?` for the
 [cheat sheet](nvim/CHEATSHEET.md).
@@ -227,6 +228,7 @@ ide            # open (or reattach); after a reboot it reopens every project
 | `Ctrl+b p` / `Alt+p` | open a project (or `.cockpit` workspace) from `~/dev` |
 | `Alt+1..9`, click a tab | switch project |
 | `Alt+a` / `Alt+z` | editor ↔ agent / zoom a pane |
+| `Ctrl+h/j/k/l` | to the pane or Neovim window in that direction, across both (`Ctrl+b Ctrl+l`: the key itself, e.g. to clear a shell) |
 | `Ctrl+b g` / `Alt+g` | lazygit in a popup |
 | `Ctrl+b t` | a normal shell in a popup |
 | `Ctrl+b w` | jump to the next agent waiting for you |
@@ -298,6 +300,11 @@ stop and say what you wanted, never try it another way.
 `NONO_SANDBOX=0` starts an agent without the sandbox; `nono why --path <p>`
 explains a denial. sudo, logins and containers go through `ide-pane`.
 
+A machine can run its agents somewhere else instead: `dotfiles.agents.runner`
+names a program, `agent-run <agent> [args]` then runs `<runner> <agent>
+[args]`, no nono profile is linked, and the nixos flake leaves nono out
+(nixos-work runs every agent in a pod this way, with its `ai-run`).
+
 #### Projects that span several repos
 
 Like a VS Code multi-root workspace: list the repos in a `.cockpit` file
@@ -330,6 +337,8 @@ is optional:
 | `nvim/lua/overlay/<mod>.lua`  | Neovim    | `<overlay>/nvim` joins the runtimepath after lazy.nvim has started, then every `overlay/*.lua` is required (overlays and modules sorted by name) once the keymaps are set. A module that fails is reported with one error message and startup continues. |
 | `shell.sh`                    | bash, zsh | `shell/rc.sh` sources every `dotfiles.d/*/shell.sh` at its end. |
 | `CHEATSHEET.md`               | Neovim    | Appended to `SPC ?` (cheat sheet). |
+| `ide.tmux.conf`               | ide       | Sourced at the end of `ide`'s tmux config: keys of its own (or replacing one). |
+| `ide.KEYS`                    | ide       | Appended to `Ctrl+b ?` (the keys). |
 | `setup.sh`                    | you       | Run by hand, if the overlay ships one: e.g. links itself into `dotfiles.d`, installs, logs in. Safe to re-run. |
 
 Overlays only add, never edit files here. Removing the `dotfiles.d/<name>` link removes the overlay.

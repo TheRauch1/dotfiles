@@ -61,6 +61,7 @@ end
 require("config.overlays").setup_rtp()
 
 require("config.keymaps")
+require("config.tmux_nav").setup() -- Ctrl-h/j/k/l across windows and tmux panes
 require("config.sidebar") -- auto-shows the git panel on wide screens
 require("config.workspaces").setup() -- projects as tabs, saved and restored (dev)
 require("config.links").setup() -- OSC 8: Ctrl+click opens URLs in the terminal
