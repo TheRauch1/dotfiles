@@ -52,7 +52,7 @@ local function agent_for(root)
     local a = agents[name]
     return name, a.cmd, a.resume
   end
-  return "pi", M.cmd, function() return M.resume_args end
+  return "pi", M.cmd, agents.pi.resume
 end
 M.narrow = 120            -- below this many columns the drawer is fullscreen
 M.quiet_ms = 1500         -- output-based guess: this long without output = waiting
@@ -456,8 +456,9 @@ function M.restart(fresh, session)
 end
 
 ---------------------------------------------------------------------------
--- Watch layout (SPC a w): agent on the left, live diff on the right, in
--- this project's tab. For prompting and watching rather than editing.
+-- Watch layout (SPC a w): live diff on the left, agent on the right (where
+-- ide has its agent pane), in this project's tab; files you open go left.
+-- For prompting and watching rather than editing.
 -- Under 120 columns there's room for one: Alt+a flips between them.
 ---------------------------------------------------------------------------
 
@@ -478,7 +479,7 @@ function M.watch(root, opts)
   local diff = require("config.livediff").open(root)
   vim.t.cockpit_diff = diff
   if vim.o.columns >= M.narrow then
-    vim.cmd("leftabove vsplit")
+    vim.cmd("rightbelow vsplit")
     vim.api.nvim_win_set_width(0, math.floor(vim.o.columns * (vim.g.agent_watch_width or 0.45)))
   end
   vim.api.nvim_win_set_buf(0, a.buf)

@@ -6,7 +6,9 @@
 -- Reused by other repos: point TEST_DIR at their own tests.
 
 local here = debug.getinfo(1, "S").source:sub(2):match("(.*)/") or "."
-local dir = vim.env.TEST_DIR or here
+-- Absolute: a test that fails before it cleans up can leave Neovim in another
+-- directory, and the remaining test files must still be found.
+local dir = (vim.fn.fnamemodify(vim.env.TEST_DIR or here, ":p"):gsub("/$", ""))
 local filter = vim.env.TEST_FILTER
 local update = vim.env.UPDATE_SNAPSHOTS == "1"
 

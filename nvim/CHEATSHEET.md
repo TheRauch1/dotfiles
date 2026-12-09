@@ -122,7 +122,7 @@ Typst via tinymist. JS/TS/JSON/YAML only if prettier is installed.
 
 Start everything with `dev` in the shell: it restores your projects (one
 tab each, with their layout and conversation) and survives SSH drops.
-`SPC p p` opens a project in the watch layout: agent left, live diff
+`SPC p p` opens a project in the watch layout: live diff left, agent
 right (under 120 columns one at a time). The status line: `●` agent waiting for
 you, `◐` working, `○` idle.
 

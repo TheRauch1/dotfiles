@@ -4,6 +4,7 @@
 local agent = require("config.agent")
 local orig_cwd = vim.fn.getcwd()
 local ws = require("config.workspaces")
+local sidebar = require("config.sidebar")
 
 local function write(path, text)
   vim.fn.mkdir(vim.fn.fnamemodify(path, ":h"), "p")
@@ -61,6 +62,21 @@ end
 
 local function floating(win)
   return vim.api.nvim_win_get_config(win).relative ~= ""
+end
+
+-- Runs fn with the fake agent standing in for pi itself (found on PATH as
+-- `pi`, no vim.g.agent_cmd, outside the sandbox), so the arguments pi gets
+-- to resume a conversation are pi's own.
+local function as_pi(root, fn)
+  local bin = root .. "/bin"
+  vim.fn.mkdir(bin, "p")
+  vim.uv.fs_symlink(root .. "/fake-agent.sh", bin .. "/pi")
+  local path, cmd, sandbox = vim.env.PATH, vim.g.agent_cmd, vim.g.agent_sandbox
+  vim.env.PATH = bin .. ":" .. path
+  vim.g.agent_cmd, vim.g.agent_sandbox = nil, false
+  local ok, err = pcall(fn)
+  vim.env.PATH, vim.g.agent_cmd, vim.g.agent_sandbox = path, cmd, sandbox
+  if not ok then error(err, 0) end
 end
 
 local function wait_output(a)
@@ -231,6 +247,8 @@ return {
     T.ok(not floating(a.win), "a real split, not a float")
     local other = wins[1] == a.win and wins[2] or wins[1]
     T.ok(vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(other)):match("^livediff://"), "diff on the other side")
+    T.ok(vim.api.nvim_win_get_position(a.win)[2] > vim.api.nvim_win_get_position(other)[2], "agent on the right, like ide")
+    T.eq(sidebar.main_window(), other, "files open on the left, not in the agent")
     -- Alt+a hops between them
     agent.toggle()
     T.eq(vim.api.nvim_get_current_win(), other)
@@ -310,15 +328,32 @@ return {
     local root = project("api")
     local session = root .. "/s.jsonl"
     write(session, "")
-    ws.restore({ current = 1, tabs = { { cwd = root, agent = true, session = session, layout = "watch" } } })
-    local a = agent.agents[root]
-    T.ok(a and a.job, "agent started for the watch tab")
-    T.eq(vim.t.cockpit_watch, root)
-    T.eq(#vim.api.nvim_tabpage_list_wins(0), 2)
-    T.ok(T.wait(function() return read(root .. "/.args") ~= nil end), "agent started")
-    T.eq(read(root .. "/.args"), "--session " .. session .. "\n")
+    as_pi(root, function()
+      ws.restore({ current = 1, tabs = { { cwd = root, agent = true, session = session, layout = "watch" } } })
+      local a = agent.agents[root]
+      T.ok(a and a.job, "agent started for the watch tab")
+      T.eq(vim.t.cockpit_watch, root)
+      T.eq(#vim.api.nvim_tabpage_list_wins(0), 2)
+      T.ok(T.wait(function() return read(root .. "/.args") ~= nil end), "agent started")
+      T.eq(read(root .. "/.args"), "--session " .. session .. "\n")
+    end)
     local snap = ws.snapshot()
     T.eq(snap.tabs[1].layout, "watch")
+    reset()
+  end,
+
+  reopen_conversation_resumes_the_one_picked = function()
+    -- SPC a p: pi continues the conversation you picked, not its latest.
+    reset()
+    local root = project()
+    local older = root .. "/older.jsonl"
+    write(older, "")
+    edit(root, "main.py")
+    as_pi(root, function()
+      agent.restart(false, older)
+      T.ok(T.wait(function() return read(root .. "/.args") ~= nil end), "agent started")
+      T.eq(read(root .. "/.args"), "--session " .. older .. "\n")
+    end)
     reset()
   end,
 

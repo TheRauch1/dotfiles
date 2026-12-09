@@ -165,10 +165,11 @@ notification when one is done.
 
 Two ways to work, per tab:
 
-- **Watch layout** (default for `SPC p p`): the agent on the left, the live
-  diff on the right, refreshing as the agent edits. For prompting and
-  watching. `Alt+a` hops between the two (under 120 columns they share
-  the screen and `Alt+a` flips).
+- **Watch layout** (default for `SPC p p`): the live diff on the left,
+  refreshing as the agent edits, and the agent on the right, as in `ide`.
+  Files you open go to the left. For prompting and watching. `Alt+a`
+  hops between the two (under 120 columns they share the screen and
+  `Alt+a` flips).
 - **Code + drawer** (`SPC a w` toggles): Neovim gets the whole width; the
   agent is a drawer that slides over the code with `Alt+a` and away again,
   still working.
