@@ -303,7 +303,7 @@ explains a denial. sudo, logins and containers go through `ide-pane`.
 A machine can run its agents somewhere else instead: `dotfiles.agents.runner`
 names a program, `agent-run <agent> [args]` then runs `<runner> <agent>
 [args]`, no nono profile is linked, and the nixos flake leaves nono out
-(nixos-work runs every agent in a pod this way, with its `ai-run`).
+(the nixos flake's NixOS machines run every agent in a pod this way, with its `ai-run`; WSL and the Mac keep nono).
 
 #### Projects that span several repos
 
