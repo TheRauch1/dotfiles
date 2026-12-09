@@ -29,6 +29,21 @@ shift
 
 [[ ${NONO_SANDBOX:-1} == 0 ]] && exec "$agent" "$@"
 
+# The agent gets the folder it starts in read+write (the pod runner too), so
+# never your home, a folder that holds it (/, /home), or one of its
+# dot-folders: ~/.ssh, ~/.config and the like hold your keys, tokens and the
+# credentials the sandbox keeps from agents.
+here=$(pwd -P); here=${here%/}                   # / is ""
+myhome=$(cd "$HOME" && pwd -P); myhome=${myhome%/}
+case $myhome/ in "$here"/*)
+  echo "agent-run: not in ${here:-/}: the agent would get your whole home; start it in a project" >&2
+  exit 2 ;;
+esac
+case $here/ in "$myhome"/.*)
+  echo "agent-run: not in $here: your home's dot-folders hold keys and tokens; start it in a project" >&2
+  exit 2 ;;
+esac
+
 runner=${XDG_CONFIG_HOME:-$HOME/.config}/agents/runner
 [[ -x $runner ]] && exec "$runner" "$agent" "$@"
 

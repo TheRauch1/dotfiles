@@ -3,7 +3,9 @@
 
   Projects
     prefix p / Alt+p    open a project from ~/dev (fuzzy search),
-                        or a workspace of several repos (*.cockpit)
+                        or a workspace of several repos (*.cockpit);
+                        any other folder: Ctrl-o in it lists them all,
+                        or type a path (/..., ~/...) and Enter
     Alt+1..9            go to project 1..9 (or click its tab)
     prefix w            jump to the next agent waiting for you
     prefix X            close this project (not reopened next time)

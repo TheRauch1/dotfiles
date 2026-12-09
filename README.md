@@ -226,7 +226,7 @@ ide            # open (or reattach); after a reboot it reopens every project
 
 | Key | Does |
 |-----|------|
-| `Ctrl+b p` / `Alt+p` | open a project (or `.cockpit` workspace) from `~/dev` |
+| `Ctrl+b p` / `Alt+p` | open a project (or `.cockpit` workspace) from `~/dev`; any other folder: `Ctrl-o` in the picker lists every folder in your home, or type a path (`/…`, `~/…`) and Enter |
 | `Alt+1..9`, click a tab | switch project |
 | `Alt+a` / `Alt+z` | editor ↔ agent / zoom a pane |
 | `Ctrl+h/j/k/l` | to the pane or Neovim window in that direction, across both (`Ctrl+b Ctrl+l`: the key itself, e.g. to clear a shell) |
@@ -263,7 +263,10 @@ them with `agent-run <agent>`; Neovim, tmux and the panes `ide-pane` opens
 stay outside. Inside, an agent has:
 
 - read and write on the project (in a workspace: the repos it links to),
-  its own state (`~/.claude`, `~/.pi`, ...), the cockpit state and `~/.cache`;
+  its own state (`~/.claude`, `~/.pi`, ...), the cockpit state and `~/.cache`.
+  A project can be any folder but your home itself, one that holds it (`/`,
+  `/home`) or one of its dot-folders (`~/.ssh`, `~/.config`, ...): there
+  `agent-run` refuses to start, on every machine;
 - read on the Nix system, the dev tools (mise, node, uv) and the skills;
 - the network on an allowlist (`network.allow_domain` in
   [nono/profiles/agent-base.json](nono/profiles/agent-base.json); add a domain
