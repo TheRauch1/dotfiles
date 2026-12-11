@@ -7,7 +7,7 @@
 #   imports = [ dotfiles.homeManagerModules.default ];
 #   dotfiles.enable = true;
 self:
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 
 let
   cfg = config.dotfiles;
@@ -114,15 +114,40 @@ in
     programs.bash.initExtra = ''
       [ -f ~/.config/dotfiles/rc.sh ] && . ~/.config/dotfiles/rc.sh
     '';
-    programs.zsh.initContent = ''
-      [ -f ~/.config/dotfiles/rc.sh ] && . ~/.config/dotfiles/rc.sh
-    '';
+    # zsh, where home-manager owns it (the NixOS machines' login shell):
+    # the rest of a command from your history in grey as you type (atuin
+    # feeds it, shell/suggest.zsh keeps what can work here), colours for what you type, completion with a menu (rc.sh).
+    programs.zsh = {
+      enable = lib.mkIf ownShell true;
+      initContent = ''
+        [ -f ~/.config/dotfiles/rc.sh ] && . ~/.config/dotfiles/rc.sh
+      '';
+      # EDITOR=nvim would otherwise start the line editor in vi mode.
+      defaultKeymap = "emacs";
+      history = {
+        size = 10000;
+        save = 100000;
+        ignoreSpace = true;
+      };
+      autosuggestion.enable = true;
+      syntaxHighlighting.enable = true;
+    };
+    # Up / Down search zsh's own history: start it from bash's, once (atuin
+    # already has that for Ctrl-R and the suggestions).
+    home.activation.zshHistoryFromBash = lib.mkIf ownShell
+      (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        if [ ! -e "${config.programs.zsh.history.path}" ] && [ -f "$HOME/.bash_history" ]; then
+          run cp "$HOME/.bash_history" "${config.programs.zsh.history.path}"
+        fi
+      '');
 
     xdg.configFile = {
       "nvim".source = live "nvim";
       "lazygit/config.yml".source = live "lazygit/config.yml";
       "cockpit".source = live "cockpit";
       "dotfiles/rc.sh".source = live "shell/rc.sh";
+      "dotfiles/suggest.zsh".source = live "shell/suggest.zsh";
+      "starship.toml".source = live "shell/starship.toml";
       # From the store, not live: a machine's rules are merged in.
       "agents/command-rules.json".text = builtins.toJSON { commands = cfg.agents.commandRules; };
     } // (if cfg.agents.runner != null then {
@@ -150,18 +175,33 @@ in
         export PATH="$HOME/.local/bin:${config.home.profileDirectory}/bin:$PATH"
         case $- in
           *i*)
-            # atuin (if the importer installed it): zsh needs nothing else,
-            # bash needs bash-preexec (the nixos flake puts it at
+            # atuin (if the importer installed it) on Ctrl-R; Up / Down stay
+            # the shell's (rc.sh). zsh needs nothing else, bash needs
+            # bash-preexec (the nixos flake puts it at
             # ~/.local/share/bash-preexec/bash-preexec.sh).
             if command -v atuin >/dev/null 2>&1; then
               if [ -n "''${ZSH_VERSION-}" ]; then
-                eval "$(atuin init zsh)"
+                eval "$(atuin init zsh --disable-up-arrow)"
               elif [ -n "''${BASH_VERSION-}" ]; then
                 if [ -f "$HOME/.local/share/bash-preexec/bash-preexec.sh" ]; then
                   . "$HOME/.local/share/bash-preexec/bash-preexec.sh"
-                  eval "$(atuin init bash)"
+                  eval "$(atuin init bash --disable-up-arrow)"
                 fi
               fi
+            fi
+            # The prompt (shell/starship.toml), after atuin: starship then
+            # hooks into bash-preexec instead of setting its own trap.
+            if command -v starship >/dev/null 2>&1 && [ "$TERM" != dumb ]; then
+              if [ -n "''${ZSH_VERSION-}" ]; then
+                eval "$(starship init zsh)"
+              elif [ -n "''${BASH_VERSION-}" ]; then
+                eval "$(starship init bash --print-full-init)"
+              fi
+            fi
+            # zsh: the rest of a command from your history in grey as you type
+            # (atuin feeds it, shell/suggest.zsh keeps what can work here).
+            if [ -n "''${ZSH_VERSION-}" ]; then
+              . ${pkgs.zsh-autosuggestions}/share/zsh-autosuggestions/zsh-autosuggestions.zsh
             fi
             ;;
         esac

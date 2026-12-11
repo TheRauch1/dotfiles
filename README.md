@@ -24,7 +24,7 @@ inputs.dotfiles = {
 # in the home-manager config:
 imports = [ inputs.dotfiles.homeManagerModules.default ];
 dotfiles.enable = true;
-dotfiles.shell = "home-manager";    # it owns ~/.bashrc
+dotfiles.shell = "home-manager";    # it owns ~/.zshrc (with suggestions) and ~/.bashrc
 dotfiles.ghostty.enable = true;     # Ghostty + ghostty/config (package: the tools aspect, on Linux)
 dotfiles.foot.enable = true;        # foot + foot/foot.ini (looks like Ghostty)
 dotfiles.claudeCode.enable = true;  # elsewhere Claude Code's own installer
@@ -70,7 +70,8 @@ the Nix logic live there, not here.
 
 4. **The shell hook.** home-manager leaves your `~/.zshrc` / `~/.bashrc`
    alone; this one line in each shell you use picks up the Nix tools,
-   `EDITOR=nvim` and atuin (Ctrl-R). Then open a new shell:
+   `EDITOR=nvim`, atuin (Ctrl-R) and the git-aware prompt. Then open a new
+   shell:
 
    ```bash
    echo '[ -f ~/.config/dotfiles/rc.sh ] && . ~/.config/dotfiles/rc.sh' >> ~/.zshrc   # and/or ~/.bashrc
@@ -146,6 +147,19 @@ stay in Homebrew.
 | `ide`     | The same with tmux in charge: a tab per project, agent pane on the right (see Cockpit) |
 | `pd`      | In a git repo: live-updating diff (same as `SPC g d` in Neovim) |
 | `z <dir>` / `zi` | zoxide: jump to a directory you have been in (by part of its name) / pick one |
+| `↑` / `↓` | earlier commands that start with what you typed (`git c` then `↑`); on an empty line, all of them |
+| `Ctrl-R` | atuin: search the whole history (all shells, with folder and exit code), as a list under the prompt |
+| `Ctrl-T` | fzf: pick a file (from here down) and put its path where the cursor is |
+| `Alt-C`  | fzf: pick a folder below this one and go there |
+| typing   | zsh: the rest of a command you ran before shows in grey (from atuin), only one that can work here: a folder that exists, a git branch you have, `--continue` only during a rebase, an `oc project` you have used on the cluster you are logged in to, no unknown commands (`shell/suggest.zsh`); else the rest of the word Tab would complete. `→` or `End` takes it, `Alt-→` one word of it; what you type is coloured (an unknown command red) |
+| `Tab`    | completes regardless of upper / lower case; with several choices zsh shows a menu: the arrows move, `Enter` takes one |
+
+The prompt (starship, [shell/starship.toml](shell/starship.toml)) shows who
+and where you are, in full: `kajra@nixos-work:~/dev/nixos-work`. Then the
+git branch and what is left to do there: `+` staged, `!` changed, `?` new
+files (something to commit), `⇡2` commits not pushed, `⇣1` to pull, `not
+pushed` a branch with no upstream yet, `✓` everything pushed. Last, how long
+a slow command took and the exit code of a failed one.
 
 In Neovim press `SPC` for a menu of everything and `SPC ?` for the
 [cheat sheet](nvim/CHEATSHEET.md).

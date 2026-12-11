@@ -1,0 +1,94 @@
+# The shell prompt (starship; bash and zsh). The nixos flake installs it
+# (modules/tools.nix), nix/home.nix links this file. Plain symbols: no
+# Nerd Font needed, so it looks the same over SSH from anywhere.
+#
+#   kajra@nixos-work:~/dev/dotfiles/nvim on main +1 !2 ?1 ⇡3 took 4s
+#   ❯
+#
+# After the branch, what is left to do:
+#   +2 staged  !2 changed  ?1 new files      -> something to commit
+#   ✘ deleted  » renamed  = conflicts  $ stashes
+#   ⇡3 commits not pushed yet  ⇣1 commits to pull  ✓ everything pushed
+#   "not pushed": a branch that was never pushed (no upstream yet)
+# Also: REBASING / MERGING …, how long the last command took (over 2 s),
+# its exit code when it failed, nix-shell inside `nix develop`. Always who
+# and where, in full, for hopping between machines over SSH: user@host:path,
+# the same form scp takes.
+
+add_newline = true
+format = """
+$username$hostname$directory$git_branch$git_commit$git_state$git_status${custom.unpushed}\
+$nix_shell$cmd_duration$status
+$character"""
+
+[username]
+show_always = true
+format = "[$user]($style)@"
+style_user = "bold green"
+
+[hostname]
+ssh_only = false
+ssh_symbol = ""
+format = "[$hostname]($style):"
+style = "bold green"
+
+[directory]
+format = "[$path]($style)[$read_only]($read_only_style)"
+style = "bold cyan"
+truncation_length = 0 # the whole path
+truncate_to_repo = false
+read_only = " (read-only)"
+
+[git_branch]
+symbol = ""
+format = " on [$branch]($style)"
+style = "bold purple"
+
+[git_commit]
+format = ' [\($hash$tag\)]($style)'
+tag_symbol = " "
+
+[git_state]
+format = " [$state( $progress_current/$progress_total)]($style)"
+
+[git_status]
+format = "($all_status$ahead_behind)"
+style = ""
+staged = " [+$count](green)"
+modified = " [!$count](yellow)"
+untracked = " [?$count](blue)"
+deleted = " [✘$count](red)"
+renamed = " [»$count](yellow)"
+conflicted = " [=$count](bold red)"
+stashed = " [\\$$count](purple)"
+typechanged = " [!$count](yellow)"
+ahead = " [⇡$count](bold cyan)"
+behind = " [⇣$count](bold red)"
+diverged = " [⇡$ahead_count⇣$behind_count](bold red)"
+up_to_date = " [✓](green)"
+
+# A branch with no upstream, in a repo that has a remote: never pushed.
+[custom.unpushed]
+description = "A branch that was never pushed (no upstream yet)"
+when = "git symbolic-ref -q HEAD >/dev/null && [ -n \"$(git remote)\" ] && ! git rev-parse -q --verify '@{upstream}' >/dev/null"
+require_repo = true
+shell = ["sh"]
+format = " [not pushed]($style)"
+style = "bold yellow"
+
+[nix_shell]
+format = " [nix-shell]($style)"
+style = "blue"
+
+[cmd_duration]
+format = " took [$duration]($style)"
+style = "yellow"
+
+[status]
+disabled = false
+format = " [exit $status]($style)"
+style = "bold red"
+
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"
