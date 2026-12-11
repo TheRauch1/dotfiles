@@ -120,6 +120,7 @@ in
 
     xdg.configFile = {
       "nvim".source = live "nvim";
+      "lazygit/config.yml".source = live "lazygit/config.yml";
       "cockpit".source = live "cockpit";
       "dotfiles/rc.sh".source = live "shell/rc.sh";
       # From the store, not live: a machine's rules are merged in.
@@ -166,6 +167,10 @@ in
         esac
       '';
     };
+
+    # lazygit looks in ~/Library/Application Support on macOS; this points
+    # it (and snacks.nvim's lazygit) at the linked config everywhere.
+    home.sessionVariables.LG_CONFIG_FILE = "${config.xdg.configHome}/lazygit/config.yml";
 
     home.file = {
       # Personal GitHub identity (name, noreply email). ~/.gitconfig, which is

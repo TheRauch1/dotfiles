@@ -100,10 +100,10 @@ au({ "TextChanged", "InsertLeave", "BufLeave", "FocusLost" }, {
 })
 
 ---------------------------------------------------------------------------
--- Tree-sitter: only the parsers bundled with Neovim (c, diff, lua, vim,
--- vimdoc, query, markdown). There's no C compiler here to build more, so no
--- nvim-treesitter. Everything else uses Vim's regex syntax highlighting.
--- Never prompts, never errors when a parser is missing.
+-- Tree-sitter wherever a parser exists: Neovim's own (c, diff, lua, vim,
+-- vimdoc, query, markdown) and the nixos flake's prebuilt ones
+-- (plugins/treesitter.lua). Everything else keeps Vim's regex syntax
+-- highlighting. Never prompts, never errors when a parser is missing.
 ---------------------------------------------------------------------------
 
 au("FileType", {

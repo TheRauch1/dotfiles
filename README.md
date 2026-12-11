@@ -363,8 +363,22 @@ filetype: ruff, rustfmt, gofmt, shfmt, prettier(d), nixfmt and dockerfmt. The
 last two come from this repo's `nix/home.nix`; the rest come from whatever is
 on `PATH` (the importer's tools, or apt/brew on machines without Nix). A missing formatter is skipped silently.
 
-Nix and Dockerfile highlighting does not use treesitter (that needs a C
-toolchain): `after/syntax/` and `lua/config/highlights.lua` fill in the groups
-`syntax/nix.vim` and `syntax/dockerfile.vim` leave unlinked. The colour
-coverage is asserted in `tests/nvim/test_highlights.lua`.
+## Highlighting
+
+Tree-sitter, from prebuilt parsers: the nixos flake links about 50
+(`pkgs/neovim/treesitter.nix` there) at `~/.local/share/nvim/treesitter`,
+and `nvim/lua/plugins/treesitter.lua` loads them; Neovim brings its own for
+Lua, Vim, C, Markdown and help. Nothing compiles a parser. Without the flake
+(apt/brew), the other languages keep Vim's regex syntax files, and for Nix
+and Dockerfiles `after/syntax/` and `lua/config/highlights.lua` fill in the
+groups `syntax/nix.vim` and `syntax/dockerfile.vim` leave unlinked (asserted
+in `tests/nvim/test_highlights.lua`).
+
+## lazygit
+
+`lazygit/config.yml`, linked to `~/.config/lazygit/config.yml`: diffs through
+delta (syntax colour, changed words marked), the log without walking the
+whole history first, no tips or update checks. In Neovim (`SPC g g`),
+snacks.nvim adds the theme's colours and makes `e` open the file in that
+Neovim.
 

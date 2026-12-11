@@ -133,10 +133,9 @@ local function maybe_show()
   if vim.api.nvim_win_get_config(0).relative ~= "" then return end
   local root = vim.fs.root(name, ".git")
   if not root then return end
-  -- The big git UI or the live diff already on screen: leave it alone.
+  -- The live diff already on screen: leave it alone.
   for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-    local ft = vim.bo[vim.api.nvim_win_get_buf(win)].filetype
-    if ft:match("^Neogit") or ft == "livediff" then return end
+    if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "livediff" then return end
   end
   if find("git_status") then
     local ok, state = pcall(function() return require("neo-tree.sources.manager").get_state("git_status") end)

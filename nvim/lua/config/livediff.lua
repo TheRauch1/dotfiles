@@ -308,7 +308,7 @@ local function setup_buffer(buf, root)
       end)
     end)
   end, "Discard changes to file")
-  map("cc", function() require("neogit").open({ "commit", cwd = root }) end, "Commit (Neogit)")
+  map("cc", function() Snacks.lazygit({ cwd = root }) end, "Commit (lazygit)")
   map("q", function()
     local alt = vim.fn.bufnr("#")
     if alt > 0 and alt ~= buf and vim.api.nvim_buf_is_valid(alt) and vim.bo[alt].buflisted then

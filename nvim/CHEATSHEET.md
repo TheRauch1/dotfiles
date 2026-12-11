@@ -83,14 +83,15 @@ when files change on disk. `q` / `SPC o g` hides it (stays hidden until
 
 | Key         | Does                          |
 |-------------|-------------------------------|
-| `gd`        | go to definition              |
-| `gD`        | references                    |
+| `gd`        | go to definition (`F12` too)  |
+| `gD`        | references (`S-F12` too)      |
 | `K`         | docs for symbol               |
 | `SPC c a`   | code actions (LSP)            |
-| `SPC c r`   | rename symbol                 |
+| `SPC c r`   | rename symbol (`F2` too)      |
 | `SPC c f`   | format buffer                 |
 | `SPC c x`   | list errors (file), `SPC c X` project |
 | `]e` / `[e` | next / prev error             |
+| `]]` / `[[` | next / prev use of the symbol under the cursor (they're lit up) |
 | `gcc`       | comment line (`gc` + motion)  |
 | `ys` `cs` `ds` | add / change / delete surrounding |
 | `SPC t f`   | format on save on / off       |
@@ -188,7 +189,7 @@ every 2 seconds when something changes. `:LiveDiff [dir]` does the same.
 | `RET`             | jump to that line in the file         |
 | `s` / `u`         | stage / unstage the file              |
 | `x`               | discard the file's changes (asks first) |
-| `cc`              | commit (Neogit)                       |
+| `cc`              | commit (opens lazygit)                |
 | `gr`              | refresh now                           |
 | `q`               | back to the previous buffer           |
 
@@ -200,9 +201,8 @@ prompt): `:e!` takes the disk version, `:w` keeps yours.
 
 | Key       | Does                                          |
 |-----------|-----------------------------------------------|
-| `SPC g g` | Neogit, a magit clone (s stage, u unstage, x discard, c c commit, P p push, TAB fold, q close) |
+| `SPC g g` | lazygit (SPC stage, c commit, P push, p pull, e open the file here, ? all keys, q close) |
 | `SPC g b` | switch branch: type to filter, RET checks out, C-a creates a new branch, C-x deletes |
-| `SPC g G` | lazygit                                       |
 | `SPC g d` | live diff (see above)                         |
 | `SPC g D` | side-by-side diff of all changes (`q` closes) |
 | `SPC g h` | history of this file, `SPC g H` of the repo   |
@@ -266,6 +266,9 @@ finishes.
 | `SPC t l` | relative line numbers    |
 | `SPC t m` | markdown rendering       |
 | `SPC t d` | errors and warnings (diagnostics) on / off, everywhere |
+| `SPC t h` | inlay hints (grey types / parameter names) |
+| `SPC t c` | sticky scroll (enclosing code pinned at the top) |
+| `SPC t i` | indent guides            |
 | `SPC h k` | search all keys          |
 | `SPC h h` | help pages               |
 | `SPC h n` | notification history     |
@@ -287,7 +290,8 @@ Markdown is rendered in place (the cursor line stays raw); Ctrl+click the text o
 
 ## Language servers
 
-From mise (`mise/config.toml`), found on PATH; missing ones are skipped.
+From the nixos flake (or a project's mise), found on PATH; missing ones
+are skipped.
 
 | Language      | Server                                   |
 |---------------|------------------------------------------|
@@ -297,9 +301,16 @@ From mise (`mise/config.toml`), found on PATH; missing ones are skipped.
 | Typst         | tinymist                                 |
 | Bash          | bash-language-server                     |
 | YAML          | yaml-language-server                     |
+| Helm          | helm_ls (templates: hover and completion from the Kubernetes schema, `helm lint` errors on save) |
 | JSON/HTML/CSS | vscode-langservers-extracted             |
+| Nix           | nixd                                     |
+| Lua           | lua-language-server (knows Neovim's API) |
+| Dockerfile    | dockerfile-language-server               |
+| TOML          | taplo                                    |
+| Markdown      | marksman (links, headings)               |
 | Go            | gopls (if installed)                     |
 
-Syntax highlighting uses Vim's built-in syntax files. Tree-sitter is used
-only for the parsers Neovim ships (Lua, Vim, Markdown, C, help), because
-building more needs a C compiler; nothing ever asks to install one.
+Colours come from tree-sitter parsers, like VS Code's grammars: Neovim's own
+(Lua, Vim, Markdown, C, help) plus about 50 prebuilt ones from the nixos
+flake (YAML, Helm, Python, Go, Rust, TypeScript, Nix, Bash, ...). Without
+those, Vim's regex syntax files; nothing ever asks to install a compiler.

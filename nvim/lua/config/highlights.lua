@@ -1,7 +1,7 @@
 -- Colour for the syntax groups the vim syntax files leave unlinked.
 --
--- There are no treesitter parsers in this config (they need a C toolchain), so
--- Nix and Dockerfile files are highlighted by syntax/nix.vim and
+-- Without the nixos flake's tree-sitter parsers (plugins/treesitter.lua), Nix
+-- and Dockerfile files are highlighted by syntax/nix.vim and
 -- syntax/dockerfile.vim. Those leave the interesting half of a Dockerfile with
 -- no group at all, and link a few groups to names no theme defines, so the text
 -- came out in the default foreground.

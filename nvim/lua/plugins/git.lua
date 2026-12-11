@@ -1,25 +1,8 @@
 local nerd = vim.g.have_nerd_font
 
 return {
-  -- Full git UI, a magit clone (SPC g g): s stage, u unstage, x discard,
-  -- c c commit, P p push, TAB folds, q closes.
-  {
-    "NeogitOrg/neogit",
-    cmd = "Neogit",
-    dependencies = { "nvim-lua/plenary.nvim", "sindrets/diffview.nvim" },
-    opts = {
-      kind = "tab",
-      graph_style = "ascii",
-      disable_hint = false,
-      disable_insert_on_commit = "auto",
-      filewatcher = { enabled = true, interval = 1000 },
-      integrations = { diffview = true, snacks = true },
-      signs = { hunk = { "", "" }, item = { ">", "v" }, section = { ">", "v" } },
-      commit_editor = { kind = "split" },
-    },
-  },
-
-  -- Side-by-side diffs and file history (SPC g D, SPC g h).
+  -- Side-by-side diffs and file history, like VS Code's (SPC g D, SPC g h).
+  -- Staging and committing: lazygit (SPC g g).
   {
     "sindrets/diffview.nvim",
     cmd = { "DiffviewOpen", "DiffviewFileHistory", "DiffviewClose" },

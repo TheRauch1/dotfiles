@@ -1,0 +1,20 @@
+# lazygit: SPC g g in Neovim, Ctrl+b g in the cockpit. Linked to
+# ~/.config/lazygit/config.yml by nix/home.nix. Inside Neovim, snacks.nvim
+# adds the colour theme and makes `e` open the file in that Neovim.
+gui:
+  showRandomTip: false
+git:
+  # delta (the nixos flake's tools): syntax colour and the changed words
+  # marked inside a changed line, like VS Code's diff.
+  diffRenderers:
+    - command: delta --dark --paging=never
+  log:
+    # topo-order reads the whole history before it shows the first commit:
+    # slow in big repos.
+    order: default
+update:
+  method: never # Nix updates it
+disableStartupPopups: true
+# After a command lazygit hands the terminal to (an editor, a hook that
+# fails), come back without "press enter to return".
+promptToReturnFromSubprocess: false

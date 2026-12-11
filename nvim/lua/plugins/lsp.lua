@@ -13,6 +13,11 @@ local servers = {
   html = "vscode-html-language-server",
   cssls = "vscode-css-language-server",
   gopls = "gopls",
+  nixd = "nixd",
+  lua_ls = "lua-language-server",
+  dockerls = "docker-langserver",
+  taplo = "taplo",                            -- TOML
+  marksman = "marksman",                      -- Markdown: links, headings
 }
 
 return {
@@ -34,6 +39,42 @@ return {
       vim.lsp.config("ruff", {
         on_attach = function(client) client.server_capabilities.hoverProvider = false end,
       })
+
+      -- Helm templates: hover and completion from the Kubernetes schema, but
+      -- no schema errors (VS Code doesn't check templates against it either).
+      -- Every custom resource (Tekton, ExternalSecret, Route, ...) whose
+      -- schema the CRD catalog lacks or can't serve got an error on its kind
+      -- and one on every key of its spec. helm lint's errors still show, on
+      -- save. `config` replaces helm_ls's defaults, so they're repeated here.
+      vim.lsp.config("helm_ls", {
+        settings = { ["helm-ls"] = { yamlls = { config = {
+          schemas = { kubernetes = "templates/**" },
+          completion = true,
+          hover = true,
+          validate = false,
+        } } } },
+      })
+
+      -- Lua: Neovim's own API (vim.*) is known, and snacks.nvim's global
+      -- Snacks, unless the project has its own .luarc.json.
+      vim.lsp.config("lua_ls", {
+        on_init = function(client)
+          local folder = client.workspace_folders and client.workspace_folders[1]
+          if folder and (vim.uv.fs_stat(folder.name .. "/.luarc.json") or vim.uv.fs_stat(folder.name .. "/.luarc.jsonc")) then
+            return
+          end
+          client.config.settings.Lua = vim.tbl_deep_extend("force", client.config.settings.Lua or {}, {
+            runtime = { version = "LuaJIT", path = { "lua/?.lua", "lua/?/init.lua" } },
+            workspace = { checkThirdParty = false, library = { vim.env.VIMRUNTIME } },
+            diagnostics = { globals = { "Snacks" } },
+          })
+        end,
+        settings = { Lua = {} },
+      })
+
+      -- Grey hints inside the code (types, parameter names) where the server
+      -- sends them, as VS Code shows them. SPC t h turns them off.
+      vim.lsp.inlay_hint.enable(true)
 
       local enable = {}
       for name, exe in pairs(servers) do
@@ -75,6 +116,9 @@ return {
           map("K", function() vim.lsp.buf.hover({ border = "rounded" }) end, "Docs for symbol")
           map("<leader>ca", vim.lsp.buf.code_action, "Code actions", { "n", "x" })
           map("<leader>cr", vim.lsp.buf.rename, "Rename symbol")
+          map("<F2>", vim.lsp.buf.rename, "Rename symbol (VS Code)")
+          map("<F12>", pick("lsp_definitions"), "Go to definition (VS Code)")
+          map("<S-F12>", pick("lsp_references"), "References (VS Code)")
           map("<leader>cs", pick("lsp_symbols"), "Symbols in file")
           map("<leader>cS", function() require("config.symbols").open() end, "Symbols in project")
           map("<leader>cl", "<cmd>checkhealth vim.lsp<cr>", "LSP info")

@@ -1,5 +1,6 @@
 -- Restored workspaces must open their files with filetype detection, or the
--- buffers come back with no syntax highlighting (bash, yaml, ...).
+-- buffers come back with no highlighting (bash, yaml, ...): neither Vim's
+-- syntax files nor tree-sitter (where the nixos flake's parsers are).
 --
 -- The restore runs on VimEnter. An :edit inside that event does not trigger
 -- filetype detection, so it has to be scheduled after it; this starts a real
@@ -24,7 +25,8 @@ local function restore_session()
     "nvim", "--headless",
     "--cmd", "let g:cockpit_restore=1",
     "-c", "lua vim.defer_fn(function() "
-      .. "io.write('RESULT=' .. vim.bo.filetype .. '|' .. tostring(vim.b.current_syntax) .. '\\n'); "
+      .. "local ts = vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()]; "
+      .. "io.write('RESULT=' .. vim.bo.filetype .. '|' .. (ts and 'ts' or tostring(vim.b.current_syntax)) .. '\\n'); "
       .. "vim.cmd('qa!') end, 1500)",
   }, {
     text = true,
@@ -40,7 +42,7 @@ return {
   restored_buffers_have_filetype_and_syntax = function()
     local res = restore_session()
     T.eq(res.code, 0, "restoring Neovim failed:\n" .. (res.stderr or ""))
-    T.ok(res.stdout:find("RESULT=sh|bash", 1, true),
+    T.ok(res.stdout:find("RESULT=sh|bash", 1, true) or res.stdout:find("RESULT=sh|ts", 1, true),
       "restored buffer has no filetype/syntax:\n" .. (res.stdout or "") .. (res.stderr or ""))
   end,
 }

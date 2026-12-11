@@ -107,7 +107,10 @@ return {
       input = { enabled = true },
       quickfile = { enabled = true },
       scope = { enabled = false },
-      words = { enabled = false },
+      -- VS Code: thin lines for each indent level (SPC t i), and the other
+      -- uses of the symbol under the cursor lit up (]] / [[ jump between them).
+      indent = { enabled = true, animate = { enabled = false } },
+      words = { enabled = true },
       zen = { enabled = true },
       picker = {
         enabled = true,
@@ -142,7 +145,7 @@ return {
             { key = "r", desc = "Recent files           SPC f r", action = function() Snacks.picker.recent() end },
             { key = "p", desc = "Switch project         SPC p p", action = function() Snacks.picker.projects() end },
             { key = "/", desc = "Search in project      SPC /", action = function() require("config.util").grep() end },
-            { key = "g", desc = "Git status             SPC g g", action = function() require("neogit").open() end },
+            { key = "g", desc = "lazygit                SPC g g", action = function() Snacks.lazygit({ cwd = require("config.util").root() }) end },
             { key = "d", desc = "Live diff              SPC g d", action = function() require("config.livediff").open() end },
             { key = "?", desc = "Cheat sheet            SPC ?", action = function() require("config.util").cheatsheet() end },
             { key = "q", desc = "Quit", action = ":qa" },

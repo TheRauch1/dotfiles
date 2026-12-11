@@ -1,7 +1,8 @@
--- Nix and Dockerfile files are highlighted by the vim syntax files, not
--- treesitter (no C toolchain here), and those leave groups undefined or
--- unmatched: see config/highlights.lua, after/syntax/nix.vim and
--- after/syntax/dockerfile.vim.
+-- Without the nixos flake's tree-sitter parsers (apt/brew machines), Nix and
+-- Dockerfile files are highlighted by the vim syntax files, and those leave
+-- groups undefined or unmatched: see config/highlights.lua,
+-- after/syntax/nix.vim and after/syntax/dockerfile.vim. The scratch buffers
+-- here never start tree-sitter, so this runs on every machine.
 local hl = require("config.highlights")
 
 local function fg(name)

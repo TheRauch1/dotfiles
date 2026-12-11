@@ -19,6 +19,8 @@ map("n", "]b", "<cmd>bnext<cr>", "Next buffer")
 map("n", "[b", "<cmd>bprevious<cr>", "Previous buffer")
 map("n", "]e", function() vim.diagnostic.jump({ count = 1, float = true }) end, "Next error")
 map("n", "[e", function() vim.diagnostic.jump({ count = -1, float = true }) end, "Previous error")
+map("n", "]]", function() Snacks.words.jump(vim.v.count1) end, "Next use of this symbol")
+map("n", "[[", function() Snacks.words.jump(-vim.v.count1) end, "Previous use of this symbol")
 map("x", "<", "<gv", "Indent left")
 map("x", ">", ">gv", "Indent right")
 
@@ -100,13 +102,11 @@ leader("ot", function() Snacks.terminal.toggle(nil, { cwd = util.root() }) end, 
 leader("oE", function() vim.cmd("tabnew | terminal"); vim.cmd.startinsert() end, "Terminal (new tab)")
 
 -- Git ---------------------------------------------------------------------
-leader("gg", function() require("neogit").open({ cwd = util.root() }) end, "Git status (Neogit)")
-leader("gG", function() Snacks.lazygit({ cwd = util.root() }) end, "lazygit")
+leader("gg", function() Snacks.lazygit({ cwd = util.root() }) end, "lazygit (stage, commit, push)")
 leader("gd", function() require("config.livediff").open(util.root()) end, "Live diff (auto-refresh)")
 leader("gD", "<cmd>DiffviewOpen<cr>", "Side-by-side diff (Diffview)")
 leader("gh", "<cmd>DiffviewFileHistory %<cr>", "File history")
 leader("gH", "<cmd>DiffviewFileHistory<cr>", "Repo history")
-leader("gc", function() require("neogit").open({ "commit", cwd = util.root() }) end, "Commit")
 leader("gl", pick("git_log"), "Git log")
 leader("gL", pick("git_log_file"), "Git log of this file")
 leader("gS", pick("git_status"), "Changed files")
@@ -190,6 +190,10 @@ leader("tm", function()
   require("render-markdown").toggle()
 end, "Markdown rendering")
 leader("th", function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled()) end, "Inlay hints")
+leader("tc", "<cmd>TSContext toggle<cr>", "Sticky scroll (enclosing code at the top)")
+leader("ti", function()
+  if Snacks.indent.enabled then Snacks.indent.disable() else Snacks.indent.enable() end
+end, "Indent guides")
 
 -- Help --------------------------------------------------------------------
 leader("hk", pick("keymaps"), "What does this key do? (all keys)")
