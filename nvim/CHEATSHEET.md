@@ -158,22 +158,12 @@ starts waiting (`vim.g.agent_autopeek = true` opens it instead).
 | `SPC w d`             | close window             |
 | `SPC w m`             | maximize / restore       |
 | `SPC 1..9`            | jump to window by number |
-| `]w` / `[w`             | next / previous workspace (tab wrap) |
 | `SPC TAB TAB`         | list workspaces (tabs)   |
 | `SPC TAB n` / `d`     | new / close workspace    |
 | `SPC TAB 1..9`        | switch workspace         |
-| `SPC x`               | close this workspace     |
-| `SPC X`               | scratch buffer in a new workspace |
-| `SPC w V` / `SPC w S` | move this file into a vertical / horizontal split of the previous tab |
 
 The workspaces strip in the status line (bottom) lists them with numbers
 (matching `SPC TAB 1..9`); click one to switch, middle click to close it.
-Files from the pickers (`SPC <space>`, `SPC f f`, `SPC f r`, `SPC f p`) and
-from oil (`l` / `RET`) open as their own workspace: one tab per file, `:tcd`
-set to the file's repo root (or its folder), the tab labelled with the file
-name. `SPC w V` pulls such a one-file workspace back into a split next to
-the previous tab (in place if the tab has several windows, or if it's the
-only one).
 
 ## Live diff (watch a coding agent work)
 
@@ -266,6 +256,7 @@ finishes.
 | `SPC t w` | word wrap                |
 | `SPC t l` | relative line numbers    |
 | `SPC t m` | markdown rendering       |
+| `SPC t d` | errors and warnings (diagnostics) on / off, everywhere |
 | `SPC h k` | search all keys          |
 | `SPC h h` | help pages               |
 | `SPC h n` | notification history     |

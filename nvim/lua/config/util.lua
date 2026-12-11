@@ -63,16 +63,7 @@ end
 -- fast enough to run on every SPC SPC (Doom: projectile-enable-caching nil).
 function M.project_files()
   local s = M.search_scope()
-  Snacks.picker.files({
-    cwd = s.cwd,
-    follow = s.follow,
-    title = "Files in " .. s.name,
-    -- Files open as their own workspace (tab), like SPC f f.
-    confirm = function(picker, item)
-      picker:close()
-      if item and item.file then require("config.workspaces").open_file(item.file) end
-    end,
-  })
+  Snacks.picker.files({ cwd = s.cwd, follow = s.follow, title = "Files in " .. s.name })
 end
 
 function M.grep_word()

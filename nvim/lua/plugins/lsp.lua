@@ -8,6 +8,7 @@ local servers = {
   tinymist = "tinymist",                      -- Typst
   bashls = "bash-language-server",
   yamlls = "yaml-language-server",
+  helm_ls = "helm_ls",                        -- Helm chart templates (config/filetypes.lua)
   jsonls = "vscode-json-language-server",
   html = "vscode-html-language-server",
   cssls = "vscode-css-language-server",

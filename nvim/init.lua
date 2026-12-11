@@ -18,6 +18,7 @@ if vim.fn.isdirectory(shims) == 1 and not vim.env.PATH:find(shims, 1, true) then
 end
 
 require("config.options")
+require("config.filetypes")
 require("config.clipboard")
 require("config.autocmds")
 require("config.highlights")

@@ -75,99 +75,6 @@ function M.open(dir, opts)
   return true
 end
 
---- Open `file` in its own workspace tab (tcd = the file's repo root, else
---- its folder), labelled with the file name in the tab line. Picker and oil
---- opens use this; project tabs are unaffected. The tab count grows by one
---- per open (Vim's `:tab drop`-style dedup is deliberately not used).
-function M.open_file(file)
-  local path = vim.fn.fnamemodify(file, ":p")
-  if vim.fn.filereadable(path) ~= 1 then
-    vim.notify("no such file: " .. path, vim.log.levels.WARN)
-    return false
-  end
-  if not empty_tab(0) then vim.cmd("tabnew") end
-  local root = M.repo_of(path) or vim.fn.fnamemodify(path, ":h")
-  vim.cmd("tcd " .. vim.fn.fnameescape(root))
-  vim.cmd("edit " .. vim.fn.fnameescape(path))
-  vim.t.cockpit_file = path
-  M.save()
-  return true
-end
-
---- Open an oil buffer in its own workspace tab (see open_file).
-function M.open_buffer_in_workspace(buf)
-  local file = vim.api.nvim_buf_get_name(buf)
-  local root = (file ~= "" and (M.repo_of(file) or vim.fn.fnamemodify(file, ":h"))) or vim.fn.getcwd()
-  if not empty_tab(0) then vim.cmd("tabnew") end
-  vim.cmd("tcd " .. vim.fn.fnameescape(root))
-  vim.api.nvim_set_current_buf(buf)
-  if file ~= "" then vim.t.cockpit_file = file end
-  M.save()
-  return true
-end
-
---- Open a scratch buffer in a new workspace tab.
-function M.open_scratch()
-  if not empty_tab(0) then vim.cmd("tabnew") end
-  local buf = vim.api.nvim_create_buf(true, true)
-  vim.api.nvim_set_current_buf(buf)
-  vim.api.nvim_buf_set_name(buf, ("scratch://cockpit/%d"):format(buf))
-  vim.bo[buf].buftype = "nofile"
-  vim.bo[buf].bufhidden = "hide"
-  vim.bo[buf].swapfile = false
-  M.save()
-  return buf
-end
-
---- Close the current workspace tab (like :tabclose, kept for the keymap).
---- The last tab instead deletes the buffer, so it never errors out.
-function M.close_tab()
-  if vim.fn.tabpagenr("$") > 1 then
-    local ok, err = pcall(vim.cmd.tabclose)
-    if not ok then vim.notify(err, vim.log.levels.WARN) end
-  else
-    pcall(vim.cmd.bdelete)
-  end
-end
-
---- Move the file shown in this (single-window) workspace into a split of
---- the previous tab (default) or the next one when this is the first tab.
---- dir = "v" splits right, "s" splits below. When the current tab has more
---- than one window, or the only tab, it splits in place instead.
-function M.pop_to_split(dir)
-  local buf = vim.api.nvim_get_current_buf()
-  local file = vim.api.nvim_buf_get_name(buf)
-  if vim.bo[buf].buftype ~= "" or file == "" or file:match("^%w+://") then
-    vim.notify("not a file buffer", vim.log.levels.WARN)
-    return false
-  end
-  local tabs = vim.api.nvim_list_tabpages()
-  local cur_nr = vim.fn.tabpagenr()
-  local cmd = dir == "v" and "vsplit" or "split"
-  if #tabs == 1
-    or #vim.api.nvim_tabpage_list_wins(vim.api.nvim_get_current_tabpage()) > 1 then
-    vim.cmd(cmd .. " " .. vim.fn.fnameescape(file))
-    return true
-  end
-  local cur = vim.api.nvim_get_current_tabpage()
-  local target = cur_nr > 1 and tabs[cur_nr - 1] or tabs[2]
-  vim.api.nvim_set_current_tabpage(target)
-  vim.cmd(cmd .. " " .. vim.fn.fnameescape(file))
-  -- Close the file's workspace tab when nothing in it is modified.
-  local clean = true
-  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(cur)) do
-    if vim.bo[vim.api.nvim_win_get_buf(win)].modified then clean = false end
-  end
-  if clean then
-    vim.api.nvim_set_current_tabpage(target)
-    vim.cmd("tabclose " .. cur_nr)
-  else
-    vim.api.nvim_set_current_tabpage(cur)
-    vim.notify("workspace kept: something in it is unsaved", vim.log.levels.WARN)
-  end
-  return true
-end
-
 --- SPC p p: pick a project under ~/dev, open it as a workspace.
 function M.pick_project()
   if require("config.agent").ide then
@@ -214,11 +121,8 @@ function M.component()
   end
   local entries = {}
   for i = start, math.min(start + window - 1, n) do
-    local tab = tabs[i]
     local root = tab_cwd(i)
-    local label = vim.t[tab].cockpit_file
-        and vim.fn.fnamemodify(vim.t[tab].cockpit_file, ":t")
-      or (root and vim.fn.fnamemodify(root, ":t") or "")
+    local label = root and vim.fn.fnamemodify(root, ":t") or ""
     if label == "" then label = "[no file]" end
     if #label > 18 then label = label:sub(1, 17) .. "…" end
     local mark = root and agent.mark(root) or ""
@@ -266,8 +170,7 @@ function M.snapshot()
     local ag = agents[cwd]
     local layout = vim.t[tab].cockpit_watch and "watch" or nil
     tabs[#tabs + 1] = { cwd = cwd, file = f and f.file, cursor = f and f.cursor,
-      agent = ag and true or nil, session = type(ag) == "string" and ag or nil, layout = layout,
-      file_ws = vim.t[tab].cockpit_file and true or nil }
+      agent = ag and true or nil, session = type(ag) == "string" and ag or nil, layout = layout }
     if tab == vim.api.nvim_get_current_tabpage() then current = i end
   end
   return { version = 1, current = current, tabs = tabs }
@@ -305,7 +208,6 @@ function M.restore(data)
       first = false
       vim.cmd("tcd " .. vim.fn.fnameescape(t.cwd))
       if t.file and vim.fn.filereadable(t.file) == 1 then
-        if t.file_ws then vim.t.cockpit_file = t.file end
         vim.cmd("edit " .. vim.fn.fnameescape(t.file))
         if type(t.cursor) == "table" then
           pcall(vim.api.nvim_win_set_cursor, 0, { t.cursor[1], t.cursor[2] })
