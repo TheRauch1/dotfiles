@@ -21,6 +21,7 @@ local function primary() return ("%d:%d"):format(unpack(vim.api.nvim_win_get_cur
 local function buffer(lines, row, col)
   vim.fn.setreg("/", "") -- no search left over (from an earlier test or the shada file)
   vim.cmd.nohlsearch()
+  mc.clear() -- nor an earlier test's cursors and colours
   local buf = vim.api.nvim_create_buf(true, false)
   vim.api.nvim_win_set_buf(0, buf)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
@@ -99,6 +100,32 @@ return {
     T.eq(vim.v.hlsearch, 0)
     feed("gQ")
     T.eq(cursors(), { "1:0", "1:4" })
+  end,
+
+  -- What will change looks selected: the match you're on and every cursor's
+  -- match alike, the matches you'd skip differently, each cursor as a block;
+  -- Esc puts the colours back. (Same screen attribute = same colours.)
+  what_will_change_looks_selected = function()
+    buffer({ "foo bar foo", "baz foo end" }, 1, 1)
+    local cursorline, winhl = vim.wo.cursorline, vim.wo.winhighlight
+    vim.wo.cursorline = false
+    local function attr(l, c)
+      local p = vim.fn.screenpos(0, l, c + 1)
+      return vim.fn.screenattr(p.row, p.col)
+    end
+    feed("<C-d><C-d>") -- a cursor on the first foo, on to the second
+    vim.cmd("redraw!")
+    local selected, skipped, plain = attr(1, 9), attr(2, 5), attr(1, 5)
+    T.eq(attr(1, 1), selected, "a cursor's match looks like the one you're on")
+    T.ok(selected ~= skipped and skipped ~= plain and selected ~= plain, "selected / skipped / plain look alike")
+    T.ok(attr(1, 0) ~= selected, "the cursor itself is not a block")
+    T.eq(mc.statusline(), "2 cursors")
+    feed("<Esc>")
+    vim.cmd("redraw!")
+    T.eq({ attr(1, 1), attr(1, 9), attr(2, 5) }, { plain, plain, plain })
+    T.eq(mc.statusline(), "")
+    T.eq(vim.wo.winhighlight, winhl)
+    vim.wo.cursorline = cursorline
   end,
 
   c_d_leaves_the_other_cursors_in_follow_mode = function()

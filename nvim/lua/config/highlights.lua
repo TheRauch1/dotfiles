@@ -25,10 +25,27 @@ M.links = {
   Integer = "Number",
 }
 
+-- The theme's colours (onedark's palette for its current style).
+local function palette()
+  local ok, c = pcall(require, "onedark.colors")
+  if ok and type(c) == "table" and c.blue then return c end
+  return { bg0 = "#282c34", fg = "#abb2bf", blue = "#61afef", yellow = "#e5c07b" }
+end
+
 local function apply()
   for group, target in pairs(M.links) do
     vim.api.nvim_set_hl(0, group, { link = target })
   end
+  -- Multiple cursors (config/multicursor.lua), as in VS Code: what will
+  -- change is selected (blue), a match you'd skip only underlined, every
+  -- extra cursor a block like the real one. Neovim's own colours made a
+  -- cursor one orange character in a word as yellow as all the others.
+  local c = palette()
+  -- (Selected matches are matches too: underlined like the rest.)
+  vim.api.nvim_set_hl(0, "MultiCursorSelection", { bg = c.blue, fg = c.bg0, bold = true, underline = true, sp = c.yellow })
+  vim.api.nvim_set_hl(0, "MultiCursorMatch", { underline = true, sp = c.yellow })
+  vim.api.nvim_set_hl(0, "MCursor", { bg = c.fg, fg = c.bg0 })
+  vim.api.nvim_set_hl(0, "MCursorVisual", { bg = c.blue, fg = c.bg0 })
   -- The workspace strip in the status line: bold, the green the rest of
   -- the setup uses (sway waybar's accent green). The selected workspace
   -- gets it as background, like the waybar's focused button.

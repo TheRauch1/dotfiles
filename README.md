@@ -214,8 +214,9 @@ pi need (Alt+Enter, Alt+arrows). Alt+a and Alt+z already reach the VM.
 
 The same idea laid out like VS Code, for when you want the agent always in
 view: tmux shows one tab per project (with the agent's ◐ / ● / ! in the
-tab), and each project tab is Neovim (code, file tree, git panel) with the
-agent in its own pane on the right, a quarter of the width. Agents run in
+tab), and each project tab is Neovim (code, file tree, git panel, its open
+files as tabs at the top) with the agent in its own pane on the right, a
+quarter of the width. A project comes back with its file tabs. Agents run in
 tmux, not inside Neovim, so they keep going if Neovim is closed or crashes.
 Only the projects you open are active, so a big `~/dev` stays fast.
 

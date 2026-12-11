@@ -23,16 +23,25 @@ Doom Emacs-style keys: `SPC` opens a menu of everything.
 | `SPC f f`   | find file below this file's folder       |
 | `SPC f r`   | recent files                             |
 | `SPC ,`     | switch buffer                            |
-| `SPC p p`   | open project (`~/dev`) in its own tab    |
+| `SPC p p`   | open project (`~/dev`): in `ide` its tmux tab, like prefix p |
 | `SPC /`     | search; words hit line or path           |
 | `SPC *`     | search word under cursor in project      |
 | `SPC s s`   | search in this file                      |
 | `SPC s r`   | resume the last search                   |
 | `` SPC ` `` | flip to previous file                    |
-| `]b` / `[b` | next / prev open file                    |
+| `SPC 1..9`  | go to file tab 1..9 (the numbers in the top bar; `Alt+1..9` = project) |
+| `]b` / `[b` | next / prev file tab (`C-PageDown` / `C-PageUp` too) |
+| `SPC b d`   | close this file (its tab), `SPC b O` all the others |
 | `SPC f y`   | copy file path                           |
 
+Every file you open gets a numbered tab in the top bar, at the end, so the
+numbers stay put (like the project tabs above it): `SPC 1..9` goes there,
+click one to switch, middle click closes it, `●` = unsaved, `E2 W1` = its
+errors and warnings. A project's tabs come back when it reopens (ide's
+prefix Q / R, `ide` after a reboot).
+
 In a picker: type to filter, `C-n`/`C-p` or arrows move, `RET` opens,
+`C-v` opens beside (vertical split), `C-s` below (horizontal split),
 `jk` / `Esc` leaves the input, `Esc` again closes.
 
 ## Folder browser (oil, `SPC o -` or `SPC .`)
@@ -124,6 +133,10 @@ Neovim's own (`:help multicursor`): what you do happens at every cursor
 `C-d` also works on a selection. Motions move only the cursor you're on;
 `q=` makes them move every cursor.
 
+Colours: blue = will change (the match you're on and every cursor's),
+underlined only = a match you skip, a light block = an extra cursor. The
+bottom bar says how many cursors there are.
+
 `M-` is Option on the iPad (Blink: Option as Meta) and in Ghostty
 (`macos-option-as-alt`). `C-d` works everywhere, Windows Terminal too.
 (It replaces vim's half-page-down; use `C-f` / `C-b` or the trackpad.)
@@ -167,13 +180,16 @@ starts waiting (`vim.g.agent_autopeek = true` opens it instead).
 | `SPC w w`             | next window              |
 | `SPC w d`             | close window             |
 | `SPC w m`             | maximize / restore       |
-| `SPC 1..9`            | jump to window by number |
-| `SPC TAB TAB`         | list workspaces (tabs)   |
-| `SPC TAB n` / `d`     | new / close workspace    |
-| `SPC TAB 1..9`        | switch workspace         |
+| `SPC w 1..9`          | jump to window by number |
+| `SPC TAB TAB`         | list projects (`dev` only, see below) |
+| `SPC TAB n` / `d`     | new / close project      |
+| `SPC TAB 1..9`        | switch project           |
 
-The workspaces strip in the status line (bottom) lists them with numbers
-(matching `SPC TAB 1..9`); click one to switch, middle click to close it.
+Projects: in `ide` each one is a tmux tab with its own Neovim and agent
+(`Alt+1..9`, prefix p opens one, prefix X closes it); the top bar here shows
+its open files. In `dev` (one Neovim for all projects) they are Neovim tab
+pages (`SPC TAB ...`), listed with their numbers in the bottom bar; click one
+to switch, middle click to close it.
 
 ## Live diff (watch a coding agent work)
 

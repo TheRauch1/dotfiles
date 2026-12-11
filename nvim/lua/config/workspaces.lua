@@ -6,11 +6,33 @@
 -- glance which project is waiting for you.
 --
 -- The layout is saved to stdpath("state")/cockpit/<name>.json whenever it
--- changes and on exit: per project its directory, the file you were in,
--- the cursor, and whether it had an agent. `dev` (bin/dev) starts
--- Neovim with vim.g.cockpit_restore, so after a reboot every project comes
--- back, and Alt+a resumes each agent's last conversation (pi -c).
+-- changes and on exit: per project its directory, its open files (the file
+-- tabs at the top), the file you were in, the cursor, and whether it had an
+-- agent. `dev` (bin/dev) and ide's editor start Neovim with
+-- vim.g.cockpit_restore, so after a reboot (or ide's prefix Q / R) every
+-- project comes back with its tabs, and Alt+a resumes each agent's last
+-- conversation (pi -c).
+--
+-- In ide, each project is a tmux tab with a Neovim of its own (one tab page
+-- here); `dev` keeps all projects in one Neovim, one tab page each.
 local M = {}
+
+M.max_files = 40 -- open files remembered per project
+
+--- Started by `dev` (bin/dev: every project in this Neovim)? ide's editor
+--- also restores, but marks itself COCKPIT_IDE; a plain nvim does neither.
+function M.is_dev()
+  return vim.g.cockpit_restore ~= nil and not vim.env.COCKPIT_IDE
+end
+
+--- Does buf belong to the current project (its file tab shows)? In ide, or
+--- with one project, every file; in `dev` with several, the files under the
+--- current tab page's folder.
+function M.in_project(buf)
+  if vim.env.COCKPIT_IDE or vim.fn.tabpagenr("$") == 1 then return true end
+  local name = vim.api.nvim_buf_get_name(buf)
+  return name == "" or vim.startswith(name, vim.fn.getcwd() .. "/")
+end
 
 M.name = vim.env.COCKPIT_NAME or "default"
 
@@ -92,7 +114,7 @@ function M.pick_project()
 end
 
 ---------------------------------------------------------------------------
--- The workspace strip for the status line: " 1 dotfiles │ 2 a.txt ◐ ".
+-- The workspace strip for the status line in `dev`: " 1 dotfiles │ 2 api ◐ ".
 -- Numbers match SPC TAB 1..9; clickable; at most 9 entries windowed around
 -- the current one; labels capped. The current workspace is highlighted.
 ---------------------------------------------------------------------------
@@ -160,6 +182,35 @@ local function main_file(tab)
   return best
 end
 
+-- The files open in the project at cwd (its file tabs), in tab order:
+-- listed buffers of real files, under cwd when several projects share
+-- this Neovim.
+local function open_files(cwd)
+  local order = {}
+  local ok, bl = pcall(require, "bufferline")
+  if ok and package.loaded["bufferline.config"] then
+    local got, els = pcall(function() return bl.get_elements().elements end)
+    for i, e in ipairs(got and els or {}) do order[e.id] = i end
+  end
+  local shared = not vim.env.COCKPIT_IDE and vim.fn.tabpagenr("$") > 1
+  local bufs = {}
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    local name = vim.api.nvim_buf_get_name(buf)
+    if vim.bo[buf].buflisted and vim.bo[buf].buftype == "" and name ~= "" and vim.fn.filereadable(name) == 1
+      and (not shared or vim.startswith(name, cwd .. "/")) then
+      bufs[#bufs + 1] = buf
+    end
+  end
+  table.sort(bufs, function(a, b)
+    local ia, ib = order[a] or math.huge, order[b] or math.huge
+    if ia ~= ib then return ia < ib end
+    return a < b
+  end)
+  local files = {}
+  for i = 1, math.min(#bufs, M.max_files) do files[i] = vim.api.nvim_buf_get_name(bufs[i]) end
+  return files
+end
+
 function M.snapshot()
   local agents = require("config.agent").roots_with_agents()
   local tabs = {}
@@ -169,7 +220,9 @@ function M.snapshot()
     local f = main_file(tab)
     local ag = agents[cwd]
     local layout = vim.t[tab].cockpit_watch and "watch" or nil
+    local files = open_files(cwd)
     tabs[#tabs + 1] = { cwd = cwd, file = f and f.file, cursor = f and f.cursor,
+      files = #files > 0 and files or nil,
       agent = ag and true or nil, session = type(ag) == "string" and ag or nil, layout = layout }
     if tab == vim.api.nvim_get_current_tabpage() then current = i end
   end
@@ -207,6 +260,10 @@ function M.restore(data)
       if not first then vim.cmd("tabnew") end
       first = false
       vim.cmd("tcd " .. vim.fn.fnameescape(t.cwd))
+      -- The file tabs, in their order; each is read when you go to it.
+      for _, f in ipairs(type(t.files) == "table" and t.files or {}) do
+        if type(f) == "string" and vim.fn.filereadable(f) == 1 then vim.cmd("badd " .. vim.fn.fnameescape(f)) end
+      end
       if t.file and vim.fn.filereadable(t.file) == 1 then
         vim.cmd("edit " .. vim.fn.fnameescape(t.file))
         if type(t.cursor) == "table" then
@@ -272,7 +329,7 @@ function M.setup()
     -- The workspace strip lives in the status line (lualine component).
   end
   local group = vim.api.nvim_create_augroup("cockpit_workspaces", { clear = true })
-  vim.api.nvim_create_autocmd({ "TabNewEntered", "TabClosed", "TabEnter", "DirChanged", "BufEnter", "VimLeavePre" }, {
+  vim.api.nvim_create_autocmd({ "TabNewEntered", "TabClosed", "TabEnter", "DirChanged", "BufEnter", "BufDelete", "VimLeavePre" }, {
     group = group,
     callback = function()
       -- During startup and on quick buffer hops, save a moment later, once.

@@ -12,11 +12,23 @@ local function pick(src, opts) return function() Snacks.picker[src](opts) end en
 map({ "n", "i", "x" }, "<C-s>", "<cmd>silent! update<cr><esc>", "Save")
 -- Also removes the extra cursors, what CTRL-L does in Neovim (here CTRL-L is
 -- the window / tmux pane on the right).
-map("n", "<esc>", "<cmd>nohlsearch|call nvim_buf_clear_namespace(0, nvim_create_namespace('nvim.multicursor'), 0, -1)<cr><esc>",
+map("n", "<esc>", "<cmd>nohlsearch|lua require('config.multicursor').clear()<cr><esc>",
   "Clear search highlight and extra cursors")
 map("t", "<C-x>", "<C-\\><C-n>", "Leave terminal mode")
-map("n", "]b", "<cmd>bnext<cr>", "Next buffer")
-map("n", "[b", "<cmd>bprevious<cr>", "Previous buffer")
+-- The file tabs at the top (bufferline), in the order they're shown.
+local function tab_step(dir)
+  return function()
+    if package.loaded["bufferline"] then
+      vim.cmd(dir > 0 and "BufferLineCycleNext" or "BufferLineCyclePrev")
+    else
+      vim.cmd(dir > 0 and "bnext" or "bprevious")
+    end
+  end
+end
+map("n", "]b", tab_step(1), "Next file tab")
+map("n", "[b", tab_step(-1), "Previous file tab")
+map({ "n", "i" }, "<C-PageDown>", tab_step(1), "Next file tab")
+map({ "n", "i" }, "<C-PageUp>", tab_step(-1), "Previous file tab")
 map("n", "]e", function() vim.diagnostic.jump({ count = 1, float = true }) end, "Next error")
 map("n", "[e", function() vim.diagnostic.jump({ count = -1, float = true }) end, "Previous error")
 map("n", "]]", function() Snacks.words.jump(vim.v.count1) end, "Next use of this symbol")
@@ -58,11 +70,11 @@ leader("st", function() Snacks.picker.todo_comments() end, "TODO / FIXME list")
 
 -- Buffers -----------------------------------------------------------------
 leader("bb", pick("buffers"), "Switch buffer")
-leader("bd", function() Snacks.bufdelete() end, "Kill buffer")
-leader("bk", function() Snacks.bufdelete() end, "Kill buffer")
-leader("bO", function() Snacks.bufdelete.other() end, "Kill other buffers")
-leader("bn", "<cmd>bnext<cr>", "Next buffer")
-leader("bp", "<cmd>bprevious<cr>", "Previous buffer")
+leader("bd", function() Snacks.bufdelete() end, "Close file (its tab)")
+leader("bk", function() Snacks.bufdelete() end, "Close file (its tab)")
+leader("bO", function() Snacks.bufdelete.other() end, "Close the other files")
+leader("bn", tab_step(1), "Next file tab")
+leader("bp", tab_step(-1), "Previous file tab")
 leader("br", "<cmd>e!<cr>", "Revert buffer from disk")
 
 -- Agent drawer (config/agent.lua): one pi per project, Alt+a slides it in/out
@@ -146,8 +158,18 @@ leader("wd", "<cmd>close<cr>", "Close window")
 leader("wo", "<cmd>only<cr>", "Only this window")
 leader("wm", function() Snacks.zen.zoom() end, "Maximize / restore")
 leader("w=", "<C-w>=", "Balance windows")
+-- SPC 1..9: the file tab with that number (top bar), as Alt+1..9 goes to
+-- ide's project tab; a number with no tab does nothing. Windows by number:
+-- SPC w 1..9.
+local function file_tab(i)
+  return function()
+    local bl = require("bufferline")
+    if i <= #bl.get_elements().elements then bl.go_to(i, true) end
+  end
+end
 for i = 1, 9 do
-  leader(tostring(i), "<cmd>" .. i .. "wincmd w<cr>", "Window " .. i)
+  leader(tostring(i), file_tab(i), "File tab " .. i)
+  leader("w" .. i, "<cmd>" .. i .. "wincmd w<cr>", "Window " .. i)
 end
 
 -- Workspaces = tab pages (Doom: one workspace per project) ----------------

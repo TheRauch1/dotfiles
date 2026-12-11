@@ -15,13 +15,66 @@
 --   {Visual} C-d / M-d / M-D: the same for the selected text
 --   {Visual} R  a cursor on every match of the selected text
 -- then cgn (or ciw) and type: every match changes.
+--
+-- What will change looks selected, as in VS Code: from the first C-d until
+-- Esc, the match you're on and every cursor's match are MultiCursorSelection,
+-- the matches you'd skip only MultiCursorMatch (underlined), each extra
+-- cursor a block (MCursor), and the status line counts them (statusline()).
+-- Colours: config/highlights.lua.
 local M = {}
 
 M.ns = vim.api.nvim_create_namespace("nvim.multicursor")
+local sel_ns = vim.api.nvim_create_namespace("config.multicursor")
 
 --- Does the buffer have extra cursors?
 function M.active(buf)
   return #vim.api.nvim_buf_get_extmarks(buf or 0, M.ns, 0, -1, { limit = 1 }) > 0
+end
+
+--- " 3 cursors" in the status line while there are extra cursors.
+function M.statusline()
+  local n = #vim.api.nvim_buf_get_extmarks(0, M.ns, 0, -1, {})
+  return n > 0 and ("%d cursors"):format(n + 1) or ""
+end
+
+-- The selection look for this window, until Esc (M.clear) or a new search:
+-- the current match (CurSearch) as selected, the other matches underlined.
+local function session_on()
+  if vim.w.mc_winhl ~= nil then return end
+  vim.w.mc_winhl = vim.wo.winhighlight
+  local hl = "Search:MultiCursorMatch,CurSearch:MultiCursorSelection"
+  vim.wo.winhighlight = vim.wo.winhighlight == "" and hl or (vim.wo.winhighlight .. "," .. hl)
+end
+
+local function session_off()
+  if vim.w.mc_winhl == nil then return end
+  vim.wo.winhighlight = vim.w.mc_winhl
+  vim.w.mc_winhl = nil
+end
+
+--- Esc: the extra cursors go, and the selection look with them.
+function M.clear()
+  vim.api.nvim_buf_clear_namespace(0, M.ns, 0, -1)
+  session_off()
+end
+
+-- Every cursor's match drawn as selected (redrawn from the cursors and the
+-- search each time, so it can't go stale).
+local function draw_selections(_, win, buf, top, bot)
+  if vim.w[win].mc_winhl == nil then return false end
+  local pat = vim.fn.getreg("/")
+  if pat == "" then return false end
+  for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, M.ns, { top, 0 }, { bot, -1 }, {})) do
+    local row, col = m[2], m[3]
+    for _, hit in ipairs(vim.fn.matchbufline(buf, pat, row + 1, row + 1)) do
+      if hit.byteidx <= col and col < hit.byteidx + math.max(#hit.text, 1) then
+        vim.api.nvim_buf_set_extmark(buf, sel_ns, row, hit.byteidx, {
+          end_col = hit.byteidx + #hit.text, hl_group = "MultiCursorSelection", ephemeral = true,
+        })
+      end
+    end
+  end
+  return false
 end
 
 -- Patterns are very nomagic (\V): the text as written, only \ is special.
@@ -50,6 +103,7 @@ end
 --- C-d / M-d / M-D in Normal mode.
 function M.next(backward)
   if vim.v.cascading then return end -- replayed at the other cursors: they stay
+  session_on()
   local pat = vim.fn.getreg("/")
   local here = vim.v.hlsearch == 1 and pat ~= "" and match_here(pat)
   if here then return add_and_move(here, pat, backward) end
@@ -74,6 +128,7 @@ end
 --- {Visual} C-d / M-d / M-D: the selection is the first match.
 function M.next_selected(backward)
   if vim.v.cascading then return end
+  session_on()
   local pat, start = take_selection()
   add_and_move(start, pat, backward)
 end
@@ -81,6 +136,7 @@ end
 --- {Visual} R: a cursor on every match of the selection.
 function M.all_selected()
   if vim.v.cascading then return end
+  session_on()
   take_selection()
   vim.cmd("normal! zqn")
 end
@@ -95,6 +151,13 @@ function M.setup()
   map("n", "<M-D>", function() M.next(true) end, "Multicursor: add, on to the previous match")
   map("x", "<M-D>", function() M.next_selected(true) end, "Multicursor: add selection, on to the previous match")
   map("x", "R", M.all_selected, "Multicursor: a cursor on every match of the selection")
+  vim.api.nvim_set_decoration_provider(sel_ns, { on_win = draw_selections })
+  -- A new search is a search again: normal match colours.
+  vim.api.nvim_create_autocmd("CmdlineEnter", {
+    group = vim.api.nvim_create_augroup("config.multicursor", { clear = true }),
+    pattern = { "/", "?" },
+    callback = session_off,
+  })
 end
 
 return M

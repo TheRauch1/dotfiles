@@ -395,8 +395,10 @@ return {
     local snap = ws.snapshot()
     T.eq(#snap.tabs, 2)
     T.eq(snap.current, 2)
-    T.eq(snap.tabs[1], { cwd = r1, file = r1 .. "/main.py", cursor = { 4, 2 }, agent = true })
+    T.eq(snap.tabs[1], { cwd = r1, file = r1 .. "/main.py", cursor = { 4, 2 }, agent = true,
+      files = { r1 .. "/main.py" } })
     T.eq(snap.tabs[2].agent, nil)
+    T.eq(snap.tabs[2].files, { r2 .. "/util.py" }, "each project's own file tabs")
     -- "Reboot": everything gone, then restore from the snapshot.
     reset()
     vim.cmd("silent! %bwipeout!")
