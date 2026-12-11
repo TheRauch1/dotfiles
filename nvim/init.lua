@@ -52,7 +52,8 @@ if vim.uv.fs_stat(lazypath) then
     } },
     performance = {
       rtp = {
-        disabled_plugins = { "gzip", "tarPlugin", "tohtml", "tutor", "zipPlugin", "netrwPlugin" },
+        -- "dir" is Neovim's own folder browser (read-only): oil handles folders.
+        disabled_plugins = { "gzip", "tarPlugin", "tutor", "zip", "netrwPlugin", "dir" },
       },
     },
   })
@@ -62,6 +63,7 @@ end
 require("config.overlays").setup_rtp()
 
 require("config.keymaps")
+require("config.multicursor").setup() -- C-d / M-d like VS Code's Cmd+D, on Neovim's own cursors
 require("config.tmux_nav").setup() -- Ctrl-h/j/k/l across windows and tmux panes
 require("config.sidebar") -- auto-shows the git panel on wide screens
 require("config.workspaces").setup() -- projects as tabs, saved and restored (dev)

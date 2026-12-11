@@ -1,5 +1,5 @@
--- Language servers come from mise (mise/config.toml) or Nix (nix/home.nix)
--- and are found on PATH.
+-- Language servers are found on PATH: the nixos flake installs them (its
+-- tools aspect), a project's mise can add more.
 -- A server that isn't installed is simply skipped, quietly.
 local servers = {
   ty = "ty",                                  -- Python (types), like Doom's eglot + ty

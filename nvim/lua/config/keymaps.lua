@@ -10,7 +10,10 @@ local function pick(src, opts) return function() Snacks.picker[src](opts) end en
 
 -- Basics ------------------------------------------------------------------
 map({ "n", "i", "x" }, "<C-s>", "<cmd>silent! update<cr><esc>", "Save")
-map("n", "<esc>", "<cmd>nohlsearch<cr><esc>", "Clear search highlight")
+-- Also removes the extra cursors, what CTRL-L does in Neovim (here CTRL-L is
+-- the window / tmux pane on the right).
+map("n", "<esc>", "<cmd>nohlsearch|call nvim_buf_clear_namespace(0, nvim_create_namespace('nvim.multicursor'), 0, -1)<cr><esc>",
+  "Clear search highlight and extra cursors")
 map("t", "<C-x>", "<C-\\><C-n>", "Leave terminal mode")
 map("n", "]b", "<cmd>bnext<cr>", "Next buffer")
 map("n", "[b", "<cmd>bprevious<cr>", "Previous buffer")

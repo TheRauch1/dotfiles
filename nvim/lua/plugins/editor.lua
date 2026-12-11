@@ -14,48 +14,8 @@ return {
     },
   },
 
-  -- Multi-cursor like VS Code's Cmd+D (Doom: evil-mc / M-d).
-  -- C-d or M-d selects the word under the cursor, again adds the next
-  -- match; then c (or s) and type to replace them all. Cmd never reaches a
-  -- terminal, hence the two keys (M-d = Option+d with "Option as Meta").
-  {
-    "mg979/vim-visual-multi",
-    branch = "master",
-    keys = {
-      { "<C-d>", mode = { "n", "x" }, desc = "Multi-cursor: select word / add next match" },
-      { "<M-d>", mode = { "n", "x" }, desc = "Multi-cursor: select word / add next match" },
-    },
-    init = function()
-      vim.g.VM_default_mappings = 1
-      vim.g.VM_set_statusline = 0
-      vim.g.VM_silent_exit = 1
-      vim.g.VM_show_warnings = 0
-      vim.g.VM_maps = {
-        ["Find Under"] = "<C-d>",
-        ["Find Subword Under"] = "<C-d>",
-        ["Find Prev"] = "<M-D>",
-        ["Skip Region"] = "<CR>",       -- Doom: RET skips the match at the cursor
-        ["Remove Region"] = "Q",
-        ["Visual All"] = "R",          -- Doom: R in visual selects all matches
-      }
-    end,
-    config = function()
-      -- M-d does exactly what C-d does, before and during a multi-cursor session.
-      vim.keymap.set("n", "<M-d>", "<Plug>(VM-Find-Under)", { remap = true })
-      vim.keymap.set("x", "<M-d>", "<Plug>(VM-Find-Subword-Under)", { remap = true })
-      vim.api.nvim_create_autocmd("User", {
-        pattern = "visual_multi_start",
-        callback = function()
-          for _, mode in ipairs({ "n", "x" }) do
-            local m = vim.fn.maparg("<C-d>", mode, false, true)
-            if m and m.buffer == 1 and m.rhs then
-              vim.keymap.set(mode, "<M-d>", m.rhs, { buffer = true, remap = true, nowait = true })
-            end
-          end
-        end,
-      })
-    end,
-  },
+  -- Multi-cursor (C-d / M-d, like VS Code's Cmd+D) is Neovim's own since
+  -- 0.13: lua/config/multicursor.lua.
 
   -- ys / cs / ds surround, like evil-surround.
   { "kylechui/nvim-surround", event = "VeryLazy", opts = {} },

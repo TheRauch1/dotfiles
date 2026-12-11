@@ -103,16 +103,25 @@ Typst via tinymist. JS/TS/JSON/YAML only if prettier is installed.
 
 ## Multi-cursor (like Cmd+D in VS Code)
 
-| Key             | Does                                            |
-|-----------------|-------------------------------------------------|
-| `C-d` or `M-d`  | select word under cursor; again = add next match |
-| `M-D`           | add previous match instead                      |
-| `R` (visual)    | select all matches of the selection             |
-| `c`             | change all selected matches: type the new text  |
-| `RET`           | skip the match at the cursor                    |
-| `Q`             | remove the match at the cursor                  |
-| `n` / `N`       | add next / previous match                       |
-| `Esc Esc`       | done (first Esc leaves typing, second ends it)  |
+Neovim's own (`:help multicursor`): what you do happens at every cursor
+(typing, `ciw`, `.`, even macros), and `u` undoes it everywhere at once.
+
+| Key             | Does                                                    |
+|-----------------|---------------------------------------------------------|
+| `C-d` or `M-d`  | select word under cursor; again = add next match        |
+| `M-D`           | add previous match instead                              |
+| `n` / `N`       | skip to the next / previous match                       |
+| `R` (visual)    | a cursor on every match of the selection (`zq*`: of the word) |
+| `cgn` / `ciw`   | change the match / word at every cursor: type the new text |
+| `Q`             | a cursor here; on a cursor: remove it                   |
+| `Q` (visual)    | a cursor on every selected line                         |
+| `C-click`       | a cursor where you click                                |
+| `]C` / `[C`     | jump to the next / previous cursor                      |
+| `Esc Esc`       | done (first Esc leaves typing, second removes the cursors) |
+| `gQ`            | bring the last cursors back                             |
+
+`C-d` also works on a selection. Motions move only the cursor you're on;
+`q=` makes them move every cursor.
 
 `M-` is Option on the iPad (Blink: Option as Meta) and in Ghostty
 (`macos-option-as-alt`). `C-d` works everywhere, Windows Terminal too.

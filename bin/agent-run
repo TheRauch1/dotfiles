@@ -19,7 +19,7 @@
 # environment does not get them: the agent-site profile denies them).
 #
 # A machine with a sandbox of its own instead of nono sets
-# dotfiles.agents.runner (e.g. the work VM's devcontainer launcher): every
+# dotfiles.agents.runner (e.g. the NixOS machines' ai-run, a pod): every
 # agent is handed to it as `<runner> <agent> [args...]`, and nothing below
 # applies.
 set -euo pipefail

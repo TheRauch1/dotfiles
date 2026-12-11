@@ -3,7 +3,9 @@ local group = vim.api.nvim_create_augroup("dotfiles", { clear = true })
 
 ---------------------------------------------------------------------------
 -- Files changed on disk reload by themselves (a coding agent edits files in
--- the background). Doom: global-auto-revert-mode.
+-- the background). Doom: global-auto-revert-mode. Neovim 0.13 watches every
+-- open file ('autoread') and reloads it the moment it changes; these events
+-- catch what a watcher can miss (a file deleted and created again).
 ---------------------------------------------------------------------------
 
 local function checktime()
@@ -17,10 +19,11 @@ au({ "FocusGained", "BufEnter", "CursorHold", "TermLeave", "TermClose" }, {
   callback = checktime,
 })
 
--- Terminals don't always report focus (tmux, mosh), so also poll: one
--- stat() per open file per second is nothing.
-local poll = vim.uv.new_timer()
-poll:start(1000, 1000, vim.schedule_wrap(checktime))
+-- Neovim 0.12 watches nothing, and terminals don't always report focus
+-- (tmux, mosh): poll there, one stat() per open file per second.
+if vim.fn.has("nvim-0.13") == 0 then
+  vim.uv.new_timer():start(1000, 1000, vim.schedule_wrap(checktime))
+end
 
 -- Never show the blocking "file changed, load it?" prompt. Unmodified
 -- buffers just reload; a buffer with unsaved edits keeps them and warns
@@ -64,7 +67,7 @@ local function saveable(buf)
   local name = vim.api.nvim_buf_get_name(buf)
   return bo.modified and bo.buftype == "" and bo.modifiable and not bo.readonly
     and name ~= "" and not vim.b[buf].disk_conflict
-    and vim.b[buf].visual_multi == nil -- mid multi-cursor edit
+    and not require("config.multicursor").active(buf) -- mid multi-cursor edit
     and vim.uv.fs_stat(vim.fs.dirname(name)) ~= nil
 end
 
@@ -97,8 +100,8 @@ au({ "TextChanged", "InsertLeave", "BufLeave", "FocusLost" }, {
 })
 
 ---------------------------------------------------------------------------
--- Tree-sitter: only the parsers bundled with Neovim (c, lua, vim, vimdoc,
--- query, markdown). There's no C compiler here to build more, so no
+-- Tree-sitter: only the parsers bundled with Neovim (c, diff, lua, vim,
+-- vimdoc, query, markdown). There's no C compiler here to build more, so no
 -- nvim-treesitter. Everything else uses Vim's regex syntax highlighting.
 -- Never prompts, never errors when a parser is missing.
 ---------------------------------------------------------------------------
@@ -118,10 +121,10 @@ au("FileType", {
 -- Small comforts
 ---------------------------------------------------------------------------
 
--- Flash what was yanked (Doom's evil-goggles / ophints).
+-- Flash what was yanked (Doom's evil-goggles / ophints). on_yank: Neovim 0.12.
 au("TextYankPost", {
   group = group,
-  callback = function() vim.hl.on_yank({ timeout = 200 }) end,
+  callback = function() (vim.hl.hl_op or vim.hl.on_yank)({ timeout = 200 }) end,
 })
 
 -- Reopen files where you left them.
