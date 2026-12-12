@@ -66,14 +66,11 @@ Never ask for a password in the chat. Never pipe one into `sudo -S`, put it
 in a file, or work around a prompt with `yes |`. If they close the pane
 (125), take it as a no and ask what they want instead.
 
-## In the sandbox
+## Refusals
 
-Inside the agents' sandbox (nono), a pane runs outside it. So `run` and
-`ask` first ask the person (`[nono] ... Grant access? [y/N]` in your own
-pane); `wait`, `tail`, `list` and `close` don't. A "no" there, or a command
-the sandbox refused before, is the person's decision: never use a pane to
-run what was refused or declined. Say what you wanted to run and why, and
-leave it to them.
+A command that was refused or that the person declined is their decision:
+never use a pane to run it. Say what you wanted to run and why, and leave it
+to them.
 
 ## Etiquette
 

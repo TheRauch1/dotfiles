@@ -18,10 +18,6 @@
  * sandbox: a determined command (variables, scripts on disk) gets past it.
  * A rules file that is missing or doesn't parse blocks every command, so a
  * broken policy never loosens anything.
- *
- * Off when AGENT_COMMAND_GATE=nono: the agent runs in nono (the dotfiles'
- * agent-run) and the machine's agent-site profile asks for the same commands
- * in nono's command policies, past shell tricks pi's gate can't see.
  */
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -188,9 +184,6 @@ export function decide(line: string, rules: Rules): Verdict {
 }
 
 export default function (pi: ExtensionAPI) {
-  // In nono with command policies (a machine's agent-site profile sets this),
-  // nono itself asks for these commands; a second prompt here would repeat it.
-  if (process.env.AGENT_COMMAND_GATE === "nono") return;
   let rules: Rules = {};
   let broken: string | undefined;
   try {

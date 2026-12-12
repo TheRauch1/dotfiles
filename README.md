@@ -126,8 +126,7 @@ stay in Homebrew.
 | Path               | Linked to          | What                                     |
 |--------------------|--------------------|------------------------------------------|
 | `nvim/`            | `~/.config/nvim`   | Neovim config ([cheat sheet](nvim/CHEATSHEET.md)) |
-| `bin/`             | `~/.local/bin/` (from the Nix store: edits take a switch) | `ide`, `dev`, `pd`, `ide-pane`, `agent-run`, `box` (a scratch container per project, for agents: `box python3 x.py`), `osc52-test` (does copying reach your terminal's clipboard?) |
-| `nono/profiles/`   | `~/.config/nono/profiles/` | The agents' sandbox ([below](#the-agents-sandbox-nono)) |
+| `bin/`             | `~/.local/bin/` (from the Nix store: edits take a switch) | `ide`, `dev`, `pd`, `ide-pane`, `agent-run`, `osc52-test` (does copying reach your terminal's clipboard?) |
 | `shell/rc.sh`      | `~/.config/dotfiles/rc.sh` | PATH, editor, aliases, terminal fallback; sourced by your shell |
 | `flake.nix`, `nix/` | (home-manager)   | The home-manager module (configs only) and the agent configs; the tools come from the importer (the nixos flake) |
 | `ghostty/config`   | `~/.config/ghostty/config`   | Option key works as Alt; terminfo copied on ssh |
@@ -135,8 +134,8 @@ stay in Homebrew.
 | `cockpit/`         | `~/.config/cockpit`          | `dev` and `ide` sessions, agent hooks ([below](#cockpit-one-ssh-session-all-projects-and-agents)) |
 | `git/gitconfig-personal` | `~/.gitconfig-personal` | Personal GitHub identity (`therauch1`, noreply email); your own `~/.gitconfig` includes it for TheRauch1 remotes |
 | `pi/extensions/cockpit.ts` | `~/.pi/agent/extensions/` | Tells Neovim what pi is doing |
-| `agents/command-rules.json` | `~/.config/agents/command-rules.json` (store, with the machine's `dotfiles.agents.commandRules`) | The agents' command rules, one list for all: git push/reset/rebase/... ask, oc/kubectl read verbs run, the rest of oc/kubectl asks. Applied by pi's gate, by opencode (the nixos flake renders its permissions) and, in the sandbox, by nono (a site profile's command policies) |
-| `pi/extensions/command-gate.ts` | `~/.pi/agent/extensions/` | pi's side of the command rules; off in nono when the site profile asks instead (`AGENT_COMMAND_GATE=nono`) (test: `node tests/pi/test_command_gate.ts`) |
+| `agents/command-rules.json` | `~/.config/agents/command-rules.json` (store, with the machine's `dotfiles.agents.commandRules`) | The agents' command rules, one list for all: git push/reset/rebase/... ask, oc/kubectl read verbs run, the rest of oc/kubectl asks. Applied by pi's gate and by opencode (the nixos flake renders its permissions) |
+| `pi/extensions/command-gate.ts` | `~/.pi/agent/extensions/` | pi's side of the command rules (test: `node tests/pi/test_command_gate.ts`) |
 | `skills/` | `~/.agents/skills/`, `~/.claude/skills/`, `~/.freehand/skills/` | Agent skills for every agent: `ide-panes` (run sudo, long and interactive commands in a pane you can see, with `ide-pane`) |
 
 ## Daily use
@@ -269,60 +268,31 @@ password or a login (`ide-pane ask`). An `ask` pane takes the focus and
 marks the tab `!` until you have answered. A pane that succeeds closes
 itself; a failed one stays until you press Enter.
 
-#### The agents' sandbox (nono)
+#### The agents' sandbox
 
-Every agent (pi, claude, codex, opencode, omp, freehand) runs inside
-[nono](https://github.com/nolabs-ai/nono): Landlock, a filtering proxy and
-a command broker. The cockpit's agent pane and Neovim's agent drawer start
-them with `agent-run <agent>`; Neovim, tmux and the panes `ide-pane` opens
-stay outside. Inside, an agent has:
+No agent (pi, claude, codex, opencode, omp, freehand) runs on the host. The
+cockpit's agent pane and Neovim's agent drawer start them with `agent-run
+<agent>`, which hands them to the machine's sandbox: the program
+`dotfiles.agents.runner` names, run as `<runner> <agent> [args]` (the nixos
+flake's NixOS machines set its `ai-run`, a pod). Neovim, tmux and the panes
+`ide-pane` opens stay outside. On a machine without a runner `agent-run`
+fails: there is no unsandboxed fallback.
 
-- read and write on the project (in a workspace: the repos it links to),
-  its own state (`~/.claude`, `~/.pi`, ...), the cockpit state and `~/.cache`.
-  A project can be any folder but your home itself, one that holds it (`/`,
-  `/home`) or one of its dot-folders (`~/.ssh`, `~/.config`, ...): there
-  `agent-run` refuses to start, on every machine;
-- read on the Nix system, the dev tools (mise, node, uv) and the skills;
-- the network on an allowlist (`network.allow_domain` in
-  [nono/profiles/agent-base.json](nono/profiles/agent-base.json); add a domain
-  there, it applies at the next start) plus the agentgateway on port 4000;
-- no `~/.ssh`, `~/.kube`, `~/.docker`, shell history or keyrings;
-- no Unix sockets but the Nix daemon's: not the tmux server, whose panes run
-  outside the sandbox. `ide-pane` is the one way there, a command nono
-  mediates with the tmux socket (`agent-run` passes `AGENT_TMUX_SOCKET`):
-  `list`, `wait`, `tail`, `close` run, `run` and `ask` ask you first.
-
-Each `nono/profiles/agent-<name>.json` extends `agent-base` and
-`agent-site`, the machine's additions (`dotfiles.nono.siteProfile`; empty by
-default). A host puts its proxy, domains and **command policies** there: a CLI
-then runs in a sandbox of its own with the credentials the agent doesn't get,
-e.g. git's ssh with the ssh-agent socket, jira with a phantom token that
-nono's proxy swaps for the real one (nixos-work's `home/nono-site.nix`).
-`~/.config/dotfiles.d/*/agent-env.sh` is sourced by `agent-run`, outside the
-sandbox, to hand nono those secrets.
+A project can be any folder but your home itself, one that holds it (`/`,
+`/home`) or one of its dot-folders (`~/.ssh`, `~/.config`, ...): there
+`agent-run` refuses to start, on every machine.
 
 Which commands an agent may run, asks about or never runs is one list:
 [agents/command-rules.json](agents/command-rules.json), with a machine's
 entries on top (`dotfiles.agents.commandRules`; an entry replaces this
-repo's for that command). Outside the sandbox pi's command gate and
-opencode's permissions (rendered by the nixos flake) apply it; inside, a
-site profile's command policies do, for every agent (nono's question in the
-agent's pane: `Grant access? [y/N]`), and pi and opencode stand down so
-nothing asks twice.
+repo's for that command). pi's command gate and opencode's permissions
+(rendered by the nixos flake) apply it.
 
 [agents/AGENTS.md](agents/AGENTS.md) is every agent's global instructions
 (`~/.claude/CLAUDE.md`, `~/.pi/agent/AGENTS.md`, `~/.omp/agent/AGENTS.md`,
 `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`,
 `~/.freehand/AGENTS.md`): a refusal or a "no" is the person's decision, so
 stop and say what you wanted, never try it another way.
-
-`NONO_SANDBOX=0` starts an agent without the sandbox; `nono why --path <p>`
-explains a denial. sudo, logins and containers go through `ide-pane`.
-
-A machine can run its agents somewhere else instead: `dotfiles.agents.runner`
-names a program, `agent-run <agent> [args]` then runs `<runner> <agent>
-[args]`, no nono profile is linked, and the nixos flake leaves nono out
-(the nixos flake's NixOS machines run every agent in a pod this way, with its `ai-run`; WSL and the Mac keep nono).
 
 #### Projects that span several repos
 

@@ -4,9 +4,8 @@
 # its state to the file in $COCKPIT_STATE (pi: cockpit extension; freehand:
 # its config.json hooks -> freehand-cockpit-state; claude/codex: the hooks in
 # ../hooks), which the tab bar shows as ◐ / ● / !.
-# The agent runs in the nono sandbox (../../bin/agent-run, profiles in
-# ../../nono/): this pane, not the cockpit or nvim. NONO_SANDBOX=0 starts it
-# without.
+# The agent runs in the machine's sandbox (../../bin/agent-run): this pane,
+# not the cockpit or nvim.
 # When the agent exits, the pane becomes a normal shell.
 . "$(dirname "$0")/lib.sh"
 dir=$1

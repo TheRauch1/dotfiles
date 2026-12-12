@@ -68,7 +68,7 @@ in
         A command set here replaces this repo's entry for it whole (e.g.
         kubectl = { default = "deny"; }). Written to
         ~/.config/agents/command-rules.json for pi's command gate; the
-        opencode and nono renderers read the option.
+        opencode renderer reads the option.
       '';
     };
 
@@ -77,23 +77,10 @@ in
       default = null;
       example = lib.literalExpression ''lib.getExe pkgs.my-agent-container'';
       description = ''
-        A sandbox of this machine's own for the agents, instead of nono:
-        bin/agent-run (the cockpit's agent pane, Neovim's agent drawer)
-        hands every agent to it as `<runner> <agent> [args...]`. Linked to
-        ~/.config/agents/runner; the nono profiles are then not linked. null
-        (the default) runs the agents in nono.
-      '';
-    };
-
-    nono.siteProfile = lib.mkOption {
-      type = lib.types.path;
-      default = live "nono/agent-site.json";
-      defaultText = lib.literalExpression ''"<checkout>/nono/agent-site.json" (adds nothing)'';
-      description = ''
-        This machine's nono profile agent-site, which every agent profile
-        (nono/profiles/agent-<name>.json) extends after agent-base: an
-        upstream proxy, more domains, command policies that broker the
-        credentials of CLIs. The default adds nothing.
+        This machine's sandbox for the agents: bin/agent-run (the cockpit's
+        agent pane, Neovim's agent drawer) hands every agent to it as
+        `<runner> <agent> [args...]`. Linked to ~/.config/agents/runner.
+        null (the default): no agent starts through agent-run.
       '';
     };
 
@@ -150,15 +137,9 @@ in
       "starship.toml".source = live "shell/starship.toml";
       # From the store, not live: a machine's rules are merged in.
       "agents/command-rules.json".text = builtins.toJSON { commands = cfg.agents.commandRules; };
-    } // (if cfg.agents.runner != null then {
+    } // lib.optionalAttrs (cfg.agents.runner != null) {
       "agents/runner".source = cfg.agents.runner;
-    } else {
-      # The agents' sandbox profiles (bin/agent-run), one link per file so the
-      # host's agent-site sits next to them. Live: a new domain in
-      # agent-base.json applies at the next agent start.
-      "nono/profiles/agent-site.json".source = cfg.nono.siteProfile;
-    } // lib.mapAttrs' (f: _: lib.nameValuePair "nono/profiles/${f}" { source = live "nono/profiles/${f}"; })
-      (builtins.readDir "${self}/nono/profiles"))
+    }
     // lib.optionalAttrs cfg.ghostty.enable {
       "ghostty/config".source = live "ghostty/config";
     } // lib.optionalAttrs cfg.foot.enable {
@@ -229,10 +210,9 @@ in
       ".config/opencode/AGENTS.md"
       ".freehand/AGENTS.md"
     ] (_: { source = live "agents/AGENTS.md"; })
-    # The commands from the Nix store, not live like the rest: the agents'
-    # sandbox (nono, with command policies) only executes files from
-    # directories nothing can write to, and agents run ide-pane. Editing
-    # bin/ therefore takes a switch to apply.
+    # The commands from the Nix store, not live like the rest: agent-run
+    # decides where an agent may start, so nothing running as you can
+    # rewrite it. Editing bin/ therefore takes a switch to apply.
     // lib.genAttrs (map (c: ".local/bin/${c}") commands)
       (f: { source = "${self}/bin/${baseNameOf f}"; })
     # The agent skills, in each agent's own skills directory: ~/.agents/skills
