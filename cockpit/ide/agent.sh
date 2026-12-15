@@ -26,6 +26,7 @@ case $agent in
               resume=(--resume "$(basename "$(dirname "$last")")")
             else resume=(-c); fi ;;
   claude) resume=(-c) ;;
+  opencode) resume=(-c) ;;
   codex)  resume=(resume --last) ;;
   *)      resume=() ;;
 esac
