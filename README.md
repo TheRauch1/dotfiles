@@ -136,7 +136,7 @@ stay in Homebrew.
 | `pi/extensions/cockpit.ts` | `~/.pi/agent/extensions/` | Tells Neovim what pi is doing |
 | `agents/command-rules.json` | `~/.config/agents/command-rules.json` (store, with the machine's `dotfiles.agents.commandRules`) | The agents' command rules, one list for all: git push/reset/rebase/... ask, oc/kubectl read verbs run, the rest of oc/kubectl asks. Applied by pi's gate and by opencode (the nixos flake renders its permissions) |
 | `pi/extensions/command-gate.ts` | `~/.pi/agent/extensions/` | pi's side of the command rules (test: `node tests/pi/test_command_gate.ts`) |
-| `skills/` | `~/.agents/skills/`, `~/.claude/skills/`, `~/.freehand/skills/` | Agent skills for every agent: `ide-panes` (run sudo, long and interactive commands in a pane you can see, with `ide-pane`) |
+| `skills/` | `~/.agents/skills/`, `~/.claude/skills/` | Agent skills for every agent: `ide-panes` (run sudo, long and interactive commands in a pane you can see, with `ide-pane`) |
 
 ## Daily use
 
@@ -270,7 +270,7 @@ itself; a failed one stays until you press Enter.
 
 #### The agents' sandbox
 
-No agent (pi, claude, codex, opencode, omp, freehand) runs on the host. The
+No agent (pi, claude, codex, opencode, omp) runs on the host. The
 cockpit's agent pane and Neovim's agent drawer start them with `agent-run
 <agent>`, which hands them to the machine's sandbox: the program
 `dotfiles.agents.runner` names, run as `<runner> <agent> [args]` (the nixos
@@ -290,8 +290,7 @@ repo's for that command). pi's command gate and opencode's permissions
 
 [agents/AGENTS.md](agents/AGENTS.md) is every agent's global instructions
 (`~/.claude/CLAUDE.md`, `~/.pi/agent/AGENTS.md`, `~/.omp/agent/AGENTS.md`,
-`~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`,
-`~/.freehand/AGENTS.md`): a refusal or a "no" is the person's decision, so
+`~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`): a refusal or a "no" is the person's decision, so
 stop and say what you wanted, never try it another way.
 
 #### Projects that span several repos

@@ -208,7 +208,6 @@ in
       ".omp/agent/AGENTS.md"
       ".codex/AGENTS.md"
       ".config/opencode/AGENTS.md"
-      ".freehand/AGENTS.md"
     ] (_: { source = live "agents/AGENTS.md"; })
     # The commands from the Nix store, not live like the rest: agent-run
     # decides where an agent may start, so nothing running as you can
@@ -216,9 +215,9 @@ in
     // lib.genAttrs (map (c: ".local/bin/${c}") commands)
       (f: { source = "${self}/bin/${baseNameOf f}"; })
     # The agent skills, in each agent's own skills directory: ~/.agents/skills
-    # (pi, codex), ~/.claude/skills (Claude Code, opencode), ~/.freehand/skills.
+    # (pi, codex), ~/.claude/skills (Claude Code, opencode).
     // lib.concatMapAttrs (skill: _:
-      lib.genAttrs [ ".agents/skills/${skill}" ".claude/skills/${skill}" ".freehand/skills/${skill}" ]
+      lib.genAttrs [ ".agents/skills/${skill}" ".claude/skills/${skill}" ]
         (_: { source = live "skills/${skill}"; }))
       (builtins.readDir "${self}/skills");
 

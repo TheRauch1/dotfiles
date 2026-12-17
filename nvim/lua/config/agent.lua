@@ -12,8 +12,7 @@
 --   * ]a / [a walk the files the agent changed, SPC a r opens the live diff.
 --
 -- State comes from the agent itself when it reports (pi's cockpit extension,
--- ../../../pi/extensions/cockpit.ts; freehand's config.json hooks ->
--- freehand-cockpit-state), which writes a small JSON file. Without it (claude,
+-- ../../../pi/extensions/cockpit.ts), which writes a small JSON file. Without it (claude,
 -- codex, anything else) the state is guessed from terminal output and the
 -- changed files come from git status.
 local util = require("config.util")
@@ -25,20 +24,11 @@ M.resume_args = { "-c" }  -- added when starting: continue the project's last se
 -- The agents the drawer knows, like the ide's cockpit/ide/agent.sh: the first
 -- line of the project's .cockpit-agent picks one (workspace.sh writes it),
 -- pi otherwise. Each says how to continue the project's last conversation;
--- session is the state file's .session (a transcript or session.json path).
+-- session is the state file's .session (a transcript path).
 local agents = {
   pi = {
     cmd = { "pi" },
     resume = function(session) return { "--session", session } end,
-  },
-  freehand = {
-    cmd = { "freehand" },
-    -- freehand resumes by session ID: the last path component of the
-    -- directory its session.json lives in.
-    resume = function(session)
-      local id = session:match("([^/]+)/session%.json$") or session:match("([^/]+)$")
-      return { "--resume", id }
-    end,
   },
   claude = { cmd = { "claude" }, resume = function() return { "-c" } end },
   codex = { cmd = { "codex" }, resume = function() return { "resume", "--last" } end },
