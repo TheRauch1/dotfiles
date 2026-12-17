@@ -130,7 +130,7 @@ stay in Homebrew.
 | `shell/rc.sh`      | `~/.config/dotfiles/rc.sh` | PATH, editor, aliases, terminal fallback; sourced by your shell |
 | `flake.nix`, `nix/` | (home-manager)   | The home-manager module (configs only) and the agent configs; the tools come from the importer (the nixos flake) |
 | `ghostty/config`   | `~/.config/ghostty/config`   | Option key works as Alt; terminfo copied on ssh |
-| `foot/foot.ini`    | `~/.config/foot/foot.ini`    | foot, set up like Ghostty (for VMs, where Ghostty is slow) |
+| `foot/foot.ini`    | `~/.config/foot/foot.ini`    | foot, set up like Ghostty (a fallback for VMs without 3D acceleration, where Ghostty is slow) |
 | `cockpit/`         | `~/.config/cockpit`          | `dev` and `ide` sessions, agent hooks ([below](#cockpit-one-ssh-session-all-projects-and-agents)) |
 | `git/gitconfig-personal` | `~/.gitconfig-personal` | Personal GitHub identity (`therauch1`, noreply email); your own `~/.gitconfig` includes it for TheRauch1 remotes |
 | `pi/extensions/cockpit.ts` | `~/.pi/agent/extensions/` | Tells Neovim what pi is doing |
