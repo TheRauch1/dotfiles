@@ -1,7 +1,7 @@
 # home-manager module: the configs, linked to a live checkout of this repo
-# so editing nvim/ or cockpit/ needs no rebuild and lazy.nvim can still
+# so editing nvim/ needs no rebuild and lazy.nvim can still
 # write nvim/lazy-lock.json. Installs nothing by itself: the importer
-# provides the tools (e.g. the nixos flake's tools aspect: neovim, tmux,
+# provides the tools (e.g. the nixos flake's tools aspect: neovim,
 # the agents, ...).
 #
 #   imports = [ dotfiles.homeManagerModules.default ];
@@ -17,7 +17,7 @@ let
 in
 {
   options.dotfiles = {
-    enable = lib.mkEnableOption "the dotfiles (Neovim, cockpit, pi, tools)";
+    enable = lib.mkEnableOption "the dotfiles (Neovim, pi, tools)";
 
     checkout = lib.mkOption {
       type = lib.types.str;
@@ -72,18 +72,6 @@ in
       '';
     };
 
-    agents.runner = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
-      default = null;
-      example = lib.literalExpression ''lib.getExe pkgs.my-agent-container'';
-      description = ''
-        This machine's sandbox for the agents: bin/agent-run (the cockpit's
-        agent pane, Neovim's agent drawer) hands every agent to it as
-        `<runner> <agent> [args...]`. Linked to ~/.config/agents/runner.
-        null (the default): no agent starts through agent-run.
-      '';
-    };
-
     claudeCode.enable = lib.mkEnableOption ''
       kept for the importers: the nixos flake installs Claude Code from
       nixpkgs when this is set; elsewhere its own self-updating installer
@@ -131,14 +119,11 @@ in
     xdg.configFile = {
       "nvim".source = live "nvim";
       "lazygit/config.yml".source = live "lazygit/config.yml";
-      "cockpit".source = live "cockpit";
       "dotfiles/rc.sh".source = live "shell/rc.sh";
       "dotfiles/suggest.zsh".source = live "shell/suggest.zsh";
       "starship.toml".source = live "shell/starship.toml";
       # From the store, not live: a machine's rules are merged in.
       "agents/command-rules.json".text = builtins.toJSON { commands = cfg.agents.commandRules; };
-    } // lib.optionalAttrs (cfg.agents.runner != null) {
-      "agents/runner".source = cfg.agents.runner;
     }
     // lib.optionalAttrs cfg.ghostty.enable {
       "ghostty/config".source = live "ghostty/config";
@@ -197,7 +182,6 @@ in
       # Personal GitHub identity (name, noreply email). ~/.gitconfig, which is
       # hand-written and not managed here, includes it for TheRauch1 remotes.
       ".gitconfig-personal".source = live "git/gitconfig-personal";
-      ".pi/agent/extensions/cockpit.ts".source = live "pi/extensions/cockpit.ts";
       ".pi/agent/extensions/command-gate.ts".source = live "pi/extensions/command-gate.ts";
     }
     # Every agent's global instructions: a refusal or a "no" is final, never
@@ -209,17 +193,9 @@ in
       ".codex/AGENTS.md"
       ".config/opencode/AGENTS.md"
     ] (_: { source = live "agents/AGENTS.md"; })
-    # The commands from the Nix store, not live like the rest: agent-run
-    # decides where an agent may start, so nothing running as you can
-    # rewrite it. Editing bin/ therefore takes a switch to apply.
+    # The commands, from the Nix store: editing bin/ takes a switch to apply.
     // lib.genAttrs (map (c: ".local/bin/${c}") commands)
-      (f: { source = "${self}/bin/${baseNameOf f}"; })
-    # The agent skills, in each agent's own skills directory: ~/.agents/skills
-    # (pi, codex), ~/.claude/skills (Claude Code, opencode).
-    // lib.concatMapAttrs (skill: _:
-      lib.genAttrs [ ".agents/skills/${skill}" ".claude/skills/${skill}" ]
-        (_: { source = live "skills/${skill}"; }))
-      (builtins.readDir "${self}/skills");
+      (f: { source = "${self}/bin/${baseNameOf f}"; });
 
     home.activation.dotfilesCheckout = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       if [ ! -e ${lib.escapeShellArg cfg.checkout} ]; then

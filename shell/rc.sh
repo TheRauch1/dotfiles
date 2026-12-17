@@ -1,5 +1,5 @@
 # Shell setup, sourced from ~/.bashrc and ~/.zshrc (setup.sh adds the line).
-# The commands themselves (dev, ide, pd) are scripts in ../bin, linked to
+# The commands themselves (pd, ...) are scripts in ../bin, linked to
 # ~/.local/bin.
 
 export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$HOME/.local/go/bin:$HOME/go/bin:$PATH"
@@ -116,8 +116,7 @@ esac
 [ -f ~/.config/dotfiles/hm.sh ] && . ~/.config/dotfiles/hm.sh
 
 # zoxide, if the importer installed it: `z <part of a path>` jumps to a
-# directory you have been in, `zi` picks one with fzf. (Projects in the
-# cockpits: prefix p / SPC p p.)
+# directory you have been in, `zi` picks one with fzf.
 if command -v zoxide >/dev/null 2>&1; then
   case $- in
     *i*)

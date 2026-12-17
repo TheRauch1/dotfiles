@@ -1,6 +1,6 @@
 -- Yanks go to the system clipboard of whatever terminal you're sitting at
 -- (iPad Blink, Ghostty, Windows Terminal) via OSC 52, also through SSH and
--- tmux (tmux.conf sets set-clipboard on). Like Doom's (tty +osc).
+-- tmux (with set-clipboard on). Like Doom's (tty +osc).
 --
 -- Pasting reads Neovim's own last yank instead of asking the terminal:
 -- many terminals ignore OSC 52 read requests, and waiting for an answer

@@ -12,13 +12,10 @@ solve.
 
 - Do not try the same thing another way: no other command or subcommand,
   alias, wrapper, script, absolute path, changed environment variables,
-  `env -i`, `tmux`, `ide-pane`, a pane "outside the sandbox", or anything
+  `env -i`, `tmux`, a terminal "outside the sandbox", or anything
   else that would get the same effect past the check.
 - Do not investigate the sandbox or the rules (policies, sockets) to find a
   way around them.
 - Stop and tell the person in one or two sentences what you wanted to run
   and why. Then go on with whatever else you can do without it, or wait.
   They can run it themselves, or tell you to try again and approve it.
-
-`ide-pane` is for what its skill describes (sudo, logins, long or
-interactive commands the person should see), never a way past a refusal.

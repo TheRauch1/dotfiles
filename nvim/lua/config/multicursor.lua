@@ -5,7 +5,7 @@
 -- selected line, zq{motion} one at every target (zq* every match of the word),
 -- Ctrl+click one where you click; ]C / [C jump between them, gQ brings the
 -- last ones back, q= makes motions move them all. CTRL-L would remove them,
--- but here it is the window/tmux key, so Esc does (keymaps.lua).
+-- but here it is the window key, so Esc does (keymaps.lua).
 --
 -- On top, VS Code's Cmd+D (Doom's M-d):
 --   C-d / M-d   select the word under the cursor (it and its matches light

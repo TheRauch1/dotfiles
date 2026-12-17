@@ -27,7 +27,6 @@ return {
         F7 = "F7", F8 = "F8", F9 = "F9", F10 = "F10", F11 = "F11", F12 = "F12",
       } },
       spec = {
-        { "<leader>a", group = "agent" },
         { "<leader>b", group = "buffer" },
         { "<leader>c", group = "code" },
         { "<leader>f", group = "file" },
@@ -40,7 +39,7 @@ return {
         { "<leader>s", group = "search" },
         { "<leader>t", group = "toggle" },
         { "<leader>w", group = "window", proxy = "<c-w>" },
-        { "<leader><tab>", group = "projects (dev; in ide: tmux tabs)" },
+        { "<leader><tab>", group = "tab pages" },
         { "<leader>1", hidden = true }, { "<leader>2", hidden = true }, { "<leader>3", hidden = true },
         { "<leader>4", hidden = true }, { "<leader>5", hidden = true }, { "<leader>6", hidden = true },
         { "<leader>7", hidden = true }, { "<leader>8", hidden = true }, { "<leader>9", hidden = true },
@@ -65,17 +64,10 @@ return {
         lualine_a = { "mode" },
         lualine_b = { "branch", { "diff", symbols = { added = "+", modified = "~", removed = "-" } } },
         lualine_c = {
-          -- `dev` (all projects in one Neovim, as tab pages): the projects,
-          -- numbered like SPC TAB 1..9. Not in ide (they're its tmux tabs)
-          -- nor in a plain nvim (one folder, nothing to list).
-          { function() return require("config.workspaces").component() end,
-            cond = function() return require("config.workspaces").is_dev() end },
           { "filename", path = 1 },
           { "diagnostics", symbols = { error = "E", warn = "W", info = "I", hint = "H" } } },
         lualine_x = {
           { function() return require("config.multicursor").statusline() end, color = { gui = "bold" } },
-          { function() return require("config.agent").statusline() end,
-            color = function() return require("config.agent").statusline_color() end },
           "lsp_status", "filetype" },
         lualine_y = { "progress" },
         lualine_z = { "location" },
@@ -84,15 +76,13 @@ return {
     },
   },
 
-  -- The open files as tabs at the top, like VS Code's editor tabs and
-  -- numbered like ide's project tabs: every file you open gets one, at the
+  -- The open files as tabs at the top, like VS Code's editor tabs,
+  -- numbered: every file you open gets one, at the
   -- end so the numbers stay put (the folder is added when two have the same
   -- name), ● unsaved, E / W its errors and warnings. SPC 1..9 goes to that
-  -- number (as Alt+1..9 to a project); click switches, middle click closes;
+  -- number; click switches, middle click closes;
   -- ]b / [b and Ctrl+PageDown / PageUp step through them, SPC b d closes
-  -- one. Projects are ide's tmux tabs; in
-  -- `dev` (all projects in one Neovim) only this project's files show.
-  -- Restored with the project (config/workspaces.lua).
+  -- one.
   {
     "akinsho/bufferline.nvim",
     version = "*",
@@ -122,7 +112,6 @@ return {
         tab_size = 10,
         -- Not above the file tree / git panel on the right (edgy's titles say what they are).
         offsets = { { filetype = "neo-tree", separator = true } },
-        custom_filter = function(buf) return require("config.workspaces").in_project(buf) end,
       },
     },
   },

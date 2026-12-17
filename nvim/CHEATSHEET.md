@@ -23,7 +23,6 @@ Doom Emacs-style keys: `SPC` opens a menu of everything.
 | `SPC f f`   | find file below this file's folder       |
 | `SPC f r`   | recent files                             |
 | `SPC ,`     | switch buffer                            |
-| `SPC p p`   | open project (`~/dev`): in `ide` its tmux tab, like prefix p |
 | `SPC /`     | search; words hit line or path           |
 | `SPC *`     | search word under cursor in project      |
 | `SPC s s`   | search in this file                      |
@@ -35,10 +34,9 @@ Doom Emacs-style keys: `SPC` opens a menu of everything.
 | `SPC f y`   | copy file path                           |
 
 Every file you open gets a numbered tab in the top bar, at the end, so the
-numbers stay put (like the project tabs above it): `SPC 1..9` goes there,
+numbers stay put: `SPC 1..9` goes there,
 click one to switch, middle click closes it, `●` = unsaved, `E2 W1` = its
-errors and warnings. A project's tabs come back when it reopens (ide's
-prefix Q / R, `ide` after a reboot).
+errors and warnings.
 
 In a picker: type to filter, `C-n`/`C-p` or arrows move, `RET` opens,
 `C-v` opens beside (vertical split), `C-s` below (horizontal split),
@@ -141,55 +139,20 @@ bottom bar says how many cursors there are.
 (`macos-option-as-alt`). `C-d` works everywhere, Windows Terminal too.
 (It replaces vim's half-page-down; use `C-f` / `C-b` or the trackpad.)
 
-## Agent drawer (one pi per project)
-
-Start everything with `dev` in the shell: it restores your projects (one
-tab each, with their layout and conversation) and survives SSH drops.
-`SPC p p` opens a project in the watch layout: live diff left, agent
-right (under 120 columns one at a time). The status line: `●` agent waiting for
-you, `◐` working, `○` idle.
-
-| Key            | Does                                             |
-|----------------|--------------------------------------------------|
-| `Alt+a`        | agent ↔ live diff (watch layout), or show / hide the drawer |
-| `Alt+z`        | agent full width ↔ back                          |
-| `SPC a w`      | watch layout on / off (agent beside the live diff) |
-| `SPC a i`      | type a prompt from anywhere, Enter sends it      |
-| `SPC a p`      | reopen an earlier conversation of this project   |
-| `SPC a s`      | send selection (with `path:lines`), no Enter     |
-| `SPC a f`      | send this file as `@path`                        |
-| `SPC a e`      | send this file's errors ("Fix these")            |
-| `SPC a h`      | send the git change under the cursor             |
-| `]a` / `[a`    | next / prev file the agent changed               |
-| `SPC a l`      | files the agent changed (quickfix)               |
-| `SPC a r`      | review: live diff of everything                  |
-| `SPC a a`      | all agents: jump to one                          |
-| `SPC a k` / `n`| restart agent (continue / fresh conversation)    |
-| `C-x`          | inside the drawer: leave typing mode (scroll, copy) |
-
-The status line shows the agent's state; you get a notification when it
-starts waiting (`vim.g.agent_autopeek = true` opens it instead).
-
-## Windows & workspaces
+## Windows & tab pages
 
 | Key                   | Does                     |
 |-----------------------|--------------------------|
 | `SPC w v` / `SPC w s` | split right / below      |
 | `SPC w h/j/k/l`       | go to window left/down/up/right |
-| `Ctrl-h/j/k/l`        | the same, and on to the tmux pane past the edge (in `ide`) |
+| `Ctrl-h/j/k/l`        | the same                 |
 | `SPC w w`             | next window              |
 | `SPC w d`             | close window             |
 | `SPC w m`             | maximize / restore       |
 | `SPC w 1..9`          | jump to window by number |
-| `SPC TAB TAB`         | list projects (`dev` only, see below) |
-| `SPC TAB n` / `d`     | new / close project      |
-| `SPC TAB 1..9`        | switch project           |
-
-Projects: in `ide` each one is a tmux tab with its own Neovim and agent
-(`Alt+1..9`, prefix p opens one, prefix X closes it); the top bar here shows
-its open files. In `dev` (one Neovim for all projects) they are Neovim tab
-pages (`SPC TAB ...`), listed with their numbers in the bottom bar; click one
-to switch, middle click to close it.
+| `SPC TAB TAB`         | list tab pages           |
+| `SPC TAB n` / `d`     | new / close tab page     |
+| `SPC TAB 1..9`        | switch tab page          |
 
 ## Live diff (watch a coding agent work)
 
@@ -298,7 +261,7 @@ Markdown is rendered in place (the cursor line stays raw); Ctrl+click the text o
 ## iPad setup tips
 
 - Blink Shell: Settings → Keyboard → Caps Lock → Esc, and Option as Meta.
-- Copying (`y`) lands on the iPad clipboard via OSC 52 (also through tmux).
+- Copying (`y`) lands on the iPad clipboard via OSC 52.
   To paste from the iPad, use Cmd+V (it types the text in).
 - Touch / trackpad: tap to place the cursor, two-finger scroll, click in the tree.
 - Nerd Font icons are off; set `vim.g.have_nerd_font = true` in `init.lua`

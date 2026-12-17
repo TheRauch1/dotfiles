@@ -1,4 +1,4 @@
-# lazygit: SPC g g in Neovim, Ctrl+b g in the cockpit. Linked to
+# lazygit: SPC g g in Neovim. Linked to
 # ~/.config/lazygit/config.yml by nix/home.nix. Inside Neovim, snacks.nvim
 # adds the colour theme and makes `e` open the file in that Neovim.
 gui:

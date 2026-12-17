@@ -44,17 +44,8 @@ function M.dir()
   return vim.fs.dirname(name)
 end
 
---- The ide workspace (a folder of links to several repos, made from a
---- *.cockpit file) this Neovim works in, or nil.
-function M.workspace()
-  return vim.fs.root(vim.fn.getcwd(), ".cockpit-workspace")
-end
-
---- Where SPC SPC / SPC / search: the whole workspace (every repo in it,
---- through its links) or the current project.
+--- Where SPC SPC / SPC / search: the current project.
 function M.search_scope()
-  local ws = M.workspace()
-  if ws then return { cwd = ws, follow = true, name = "workspace " .. vim.fs.basename(ws) } end
   local root = M.root()
   return { cwd = root, name = vim.fn.fnamemodify(root, ":~") }
 end

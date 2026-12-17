@@ -11,10 +11,15 @@ local function pick(src, opts) return function() Snacks.picker[src](opts) end en
 -- Basics ------------------------------------------------------------------
 map({ "n", "i", "x" }, "<C-s>", "<cmd>silent! update<cr><esc>", "Save")
 -- Also removes the extra cursors, what CTRL-L does in Neovim (here CTRL-L is
--- the window / tmux pane on the right).
+-- the window on the right).
 map("n", "<esc>", "<cmd>nohlsearch|lua require('config.multicursor').clear()<cr><esc>",
   "Clear search highlight and extra cursors")
 map("t", "<C-x>", "<C-\\><C-n>", "Leave terminal mode")
+-- Ctrl-h/j/k/l: the window in that direction. Normal mode only: in a
+-- terminal buffer they stay the program's.
+for key, name in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
+  map("n", "<C-" .. key .. ">", "<C-w>" .. key, "Window " .. name)
+end
 -- The file tabs at the top (bufferline), in the order they're shown.
 local function tab_step(dir)
   return function()
@@ -57,7 +62,6 @@ leader("fy", function() util.copy(vim.fn.expand("%:p")) end, "Copy file path")
 leader("fY", function() util.copy(vim.fn.expand("%:.")) end, "Copy relative file path")
 leader("fp", function() Snacks.picker.files({ cwd = vim.fn.stdpath("config") }) end, "Neovim config files")
 
-leader("pp", function() require("config.workspaces").pick_project() end, "Open project (~/dev) as a workspace")
 leader("pf", util.project_files, "Find file in project")
 leader("ps", util.grep, "Search in project")
 
@@ -77,26 +81,6 @@ leader("bn", tab_step(1), "Next file tab")
 leader("bp", tab_step(-1), "Previous file tab")
 leader("br", "<cmd>e!<cr>", "Revert buffer from disk")
 
--- Agent drawer (config/agent.lua): one pi per project, Alt+a slides it in/out
-local function agent(fn, ...)
-  local args = { ... }
-  return function() require("config.agent")[fn](unpack(args)) end
-end
-map({ "n", "i", "x", "t" }, "<M-a>", agent("toggle"), "Agent drawer (show / hide)")
-leader("aa", agent("pick"), "All agents (jump to one)")
-leader("aw", agent("watch_toggle_layout"), "Watch layout: agent beside the live diff")
-leader("ai", agent("prompt"), "Prompt the agent (without leaving here)")
-leader("ap", agent("pick_session"), "Reopen an earlier conversation")
-leader("as", agent("send_selection"), "Send selection to agent", "x")
-leader("af", agent("send_file"), "Send this file (@path) to agent")
-leader("ae", agent("send_diagnostics"), "Send this file's errors to agent")
-leader("ah", agent("send_hunk"), "Send git change under cursor to agent")
-leader("ar", function() require("config.livediff").open(util.root()) end, "Review: live diff of all changes")
-leader("al", agent("quickfix"), "Files the agent changed (quickfix)")
-leader("ak", agent("restart"), "Restart agent (continue last session)")
-leader("an", agent("restart", true), "Restart agent with a fresh session")
-map("n", "]a", agent("jump", 1), "Next file the agent changed")
-map("n", "[a", agent("jump", -1), "Previous file the agent changed")
 
 -- Code --------------------------------------------------------------------
 leader("cf", function() require("conform").format({ lsp_format = "fallback" }) end, "Format buffer", { "n", "x" })
@@ -158,8 +142,8 @@ leader("wd", "<cmd>close<cr>", "Close window")
 leader("wo", "<cmd>only<cr>", "Only this window")
 leader("wm", function() Snacks.zen.zoom() end, "Maximize / restore")
 leader("w=", "<C-w>=", "Balance windows")
--- SPC 1..9: the file tab with that number (top bar), as Alt+1..9 goes to
--- ide's project tab; a number with no tab does nothing. Windows by number:
+-- SPC 1..9: the file tab with that number (top bar); a number with no
+-- tab does nothing. Windows by number:
 -- SPC w 1..9.
 local function file_tab(i)
   return function()
@@ -172,25 +156,24 @@ for i = 1, 9 do
   leader("w" .. i, "<cmd>" .. i .. "wincmd w<cr>", "Window " .. i)
 end
 
--- Workspaces = tab pages (Doom: one workspace per project) ----------------
+-- Tab pages ---------------------------------------------------------------
 leader("<tab><tab>", function()
   local items = {}
   for i, tab in ipairs(vim.api.nvim_list_tabpages()) do
     local win = vim.api.nvim_tabpage_get_win(tab)
     local name = vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(win))
     local cwd = vim.fn.getcwd(-1, i)
-    local mark = require("config.agent").mark(cwd)
-    table.insert(items, { i = i, text = ("%d %s %s  %s"):format(i, mark ~= "" and mark or " ", vim.fn.fnamemodify(cwd, ":~"), vim.fn.fnamemodify(name, ":t")) })
+    table.insert(items, { i = i, text = ("%d %s  %s"):format(i, vim.fn.fnamemodify(cwd, ":~"), vim.fn.fnamemodify(name, ":t")) })
   end
-  vim.ui.select(items, { prompt = "Workspace", format_item = function(it) return it.text end },
+  vim.ui.select(items, { prompt = "Tab page", format_item = function(it) return it.text end },
     function(it) if it then vim.cmd("tabnext " .. it.i) end end)
-end, "List workspaces")
-leader("<tab>n", "<cmd>tabnew<cr>", "New workspace")
-leader("<tab>d", "<cmd>tabclose<cr>", "Close workspace")
-leader("<tab>]", "<cmd>tabnext<cr>", "Next workspace")
-leader("<tab>[", "<cmd>tabprevious<cr>", "Previous workspace")
+end, "List tab pages")
+leader("<tab>n", "<cmd>tabnew<cr>", "New tab page")
+leader("<tab>d", "<cmd>tabclose<cr>", "Close tab page")
+leader("<tab>]", "<cmd>tabnext<cr>", "Next tab page")
+leader("<tab>[", "<cmd>tabprevious<cr>", "Previous tab page")
 for i = 1, 9 do
-  leader("<tab>" .. i, "<cmd>tabnext " .. i .. "<cr>", "Workspace " .. i)
+  leader("<tab>" .. i, "<cmd>tabnext " .. i .. "<cr>", "Tab page " .. i)
 end
 
 -- Toggles -----------------------------------------------------------------

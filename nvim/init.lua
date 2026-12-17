@@ -1,5 +1,5 @@
 -- Neovim config with Doom Emacs-style keys (SPC menu).
--- Built for terminal use from an iPad (Blink over SSH, usually in tmux),
+-- Built for terminal use from an iPad (Blink over SSH),
 -- Ghostty on macOS and Windows Terminal. Press SPC for a menu, SPC ? for
 -- the cheat sheet (CHEATSHEET.md next to this file).
 
@@ -64,8 +64,6 @@ require("config.overlays").setup_rtp()
 
 require("config.keymaps")
 require("config.multicursor").setup() -- C-d / M-d like VS Code's Cmd+D, on Neovim's own cursors
-require("config.tmux_nav").setup() -- Ctrl-h/j/k/l across windows and tmux panes
 require("config.sidebar") -- auto-shows the git panel on wide screens
-require("config.workspaces").setup() -- projects as tabs, saved and restored (dev)
 require("config.links").setup() -- OSC 8: Ctrl+click opens URLs in the terminal
 require("config.overlays").load() -- overlay modules, after everything they may extend
